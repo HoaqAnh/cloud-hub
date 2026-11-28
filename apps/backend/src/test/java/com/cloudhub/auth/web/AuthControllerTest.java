@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cloudhub.auth.application.AuthService;
 import com.cloudhub.auth.persistence.User;
 import com.cloudhub.auth.persistence.UserRepository;
+import com.cloudhub.auth.session.AuthSessionService;
+import com.cloudhub.auth.session.WebSessionCookie;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +31,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private UserRepository users;
+
+    @MockitoBean private AuthSessionService sessions;
+    @MockitoBean private WebSessionCookie cookie;
 
     @Test
     void loginReturnsUnauthorizedWhenUsernameDoesNotExist() throws Exception {
