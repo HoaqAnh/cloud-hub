@@ -58,7 +58,7 @@ cloud-storage-portal/
 | -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Ngôn ngữ       | Java LTS mới nhất                                                           | Dùng record, sealed types cho model                          |
 | Framework      | Spring Boot (Web MVC)                                                       | Cân nhắc virtual threads cho I/O song song                   |
-| Bảo mật        | Spring Security                                                             | Login local một người dùng, session cookie hoặc JWT ngắn hạn |
+| Bảo mật        | Spring Security                                                             | Google OIDC, phiên làm mới và bearer JWT ngắn hạn |
 | OAuth provider | Tự viết `ProviderAdapter` + Spring `RestClient`/`WebClient`                 | Dùng SDK chính thức chỉ khi giúp ích rõ ràng                 |
 | Persistence    | Spring Data JPA + Hibernate                                                 | Chỉ lưu user, tài khoản cloud, token (mã hóa), cài đặt       |
 | Migration      | Flyway                                                                      | Migration versioned, chạy tự động khi khởi động              |
@@ -110,7 +110,7 @@ cloud-storage-portal/
 | Frontend (Vite)       | `http://localhost:5173`                               |
 | Backend (Spring Boot) | `http://localhost:8080`                               |
 | PostgreSQL            | `localhost:5432`                                      |
-| OAuth redirect URI    | `http://localhost:8080/api/oauth/{provider}/callback` |
+| OAuth redirect URI    | `http://localhost:5173/api/oauth/{provider}/callback` |
 
 > Dùng `localhost` nhất quán (không trộn `127.0.0.1`), vì redirect URI phải khớp chính xác với cấu hình ở provider.
 

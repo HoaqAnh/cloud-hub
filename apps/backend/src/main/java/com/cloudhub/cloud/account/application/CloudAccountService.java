@@ -80,7 +80,9 @@ public class CloudAccountService {
             throw new IllegalArgumentException("Cloud account is already connected to another user");
         }
         account.setDetails(info.displayName(), info.email(), info.scopes());
-        account.setTokens(cipher.encrypt(tokens.accessToken()), cipher.encrypt(tokens.refreshToken()), tokens.expiresAt());
+        String refresh = tokens.refreshToken() == null
+            ? account.getRefreshTokenEnc() : cipher.encrypt(tokens.refreshToken());
+        account.setTokens(cipher.encrypt(tokens.accessToken()), refresh, tokens.expiresAt());
         accounts.save(account);
     }
 

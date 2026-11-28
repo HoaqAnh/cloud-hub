@@ -1,18 +1,16 @@
-import { apiRequest } from '@cloudhub/api-client'
+import { ApiError } from '@cloudhub/api-client'
 import type { AuthUser } from '@cloudhub/contracts'
+import { apiRequest } from '../../../shared/api-client'
+import { logoutWebSession } from './web-session'
 
 export const authApi = {
-  me: () => apiRequest<AuthUser>('/api/auth/me'),
-  login: (username: string, password: string) =>
-    apiRequest<AuthUser>('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    }),
-  logout: () =>
-    apiRequest<AuthUser>('/api/auth/logout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}',
-    }),
+  me: async (): Promise<AuthUser> => {
+    try {
+      return await apiRequest<AuthUser>('/api/auth/me')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return { authenticated: false }
+      throw error
+    }
+  },
+  logout: logoutWebSession,
 }

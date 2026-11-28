@@ -54,6 +54,11 @@ public class GoogleDriveProvider implements CloudProvider {
     }
 
     @Override
+    public URI redirectUri() {
+        return redirectUri;
+    }
+
+    @Override
     public URI buildAuthorizationUrl(String state, String codeChallenge) {
         requireConfigured();
         String scopes = "openid email profile https://www.googleapis.com/auth/drive";

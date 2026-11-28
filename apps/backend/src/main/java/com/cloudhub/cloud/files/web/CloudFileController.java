@@ -3,9 +3,9 @@ package com.cloudhub.cloud.files.web;
 import com.cloudhub.cloud.files.application.CloudFileService;
 import com.cloudhub.provider.DownloadStream;
 import com.cloudhub.provider.FileItem;
-import com.cloudhub.security.SessionIdentity;
+import com.cloudhub.security.ApiIdentity;
 import com.cloudhub.web.FilePageResponse;
-import jakarta.servlet.http.HttpSession;
+import java.security.Principal;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -30,11 +30,9 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RequestMapping("/api/accounts/{accountId}")
 public class CloudFileController {
     private final CloudFileService files;
-    private final SessionIdentity identity;
 
-    public CloudFileController(CloudFileService files, SessionIdentity identity) {
+    public CloudFileController(CloudFileService files) {
         this.files = files;
-        this.identity = identity;
     }
 
     @GetMapping("/files")
@@ -44,14 +42,14 @@ public class CloudFileController {
         @RequestParam(required = false) String pageToken,
         @RequestParam(defaultValue = "all") String type,
         @RequestParam(defaultValue = "name") String sort,
-        HttpSession session
+        Principal principal
     ) {
-        return FilePageResponse.from(files.list(identity.requireUserId(session), accountId, folderId, pageToken, type, sort));
+        return FilePageResponse.from(files.list(ApiIdentity.userId(principal), accountId, folderId, pageToken, type, sort));
     }
 
     @GetMapping("/files/{fileId}")
-    public FileItem getFile(@PathVariable UUID accountId, @PathVariable String fileId, HttpSession session) {
-        return files.metadata(identity.requireUserId(session), accountId, fileId);
+    public FileItem getFile(@PathVariable UUID accountId, @PathVariable String fileId, Principal principal) {
+        return files.metadata(ApiIdentity.userId(principal), accountId, fileId);
     }
 
     @GetMapping("/files/{fileId}/content")
@@ -59,14 +57,9 @@ public class CloudFileController {
         @PathVariable UUID accountId,
         @PathVariable String fileId,
         @RequestParam(defaultValue = "attachment") String disposition,
-        HttpSession session
+        Principal principal
     ) {
-        DownloadStream download = files.download(identity.requireUserId(session), accountId, fileId);
-        String safeFilename = URLEncoder.encode(download.filename(), StandardCharsets.UTF_8).replace("+", "%20");
-        String contentDisposition = "inline".equals(disposition) ? "inline" : "attachment";
-        HttpHeaders headers = streamHeaders(download);
-        headers.set(HttpHeaders.CONTENT_DISPOSITION, contentDisposition + "; filename*=UTF-8''" + safeFilename);
-        return stream(download, headers);
+        return fileContent(files.download(ApiIdentity.userId(principal), accountId, fileId), "inline".equals(disposition));
     }
 
     @PostMapping("/files")
@@ -74,9 +67,9 @@ public class CloudFileController {
         @PathVariable UUID accountId,
         @RequestParam(required = false) String parentId,
         @RequestPart("file") MultipartFile file,
-        HttpSession session
+        Principal principal
     ) throws IOException {
-        UUID userId = identity.requireUserId(session);
+        UUID userId = ApiIdentity.userId(principal);
         String mimeType = file.getContentType() == null ? MediaType.APPLICATION_OCTET_STREAM_VALUE : file.getContentType();
         try (var input = file.getInputStream()) {
             return files.upload(userId, accountId, parentId, file.getOriginalFilename(), mimeType, input, file.getSize());
@@ -85,11 +78,10 @@ public class CloudFileController {
 
     @GetMapping("/files/{fileId}/thumbnail")
     public ResponseEntity<StreamingResponseBody> thumbnail(
-        @PathVariable UUID accountId, @PathVariable String fileId, HttpSession session
+        @PathVariable UUID accountId, @PathVariable String fileId, Principal principal
     ) {
-        DownloadStream download = files.thumbnail(identity.requireUserId(session), accountId, fileId);
+        DownloadStream download = files.thumbnail(ApiIdentity.userId(principal), accountId, fileId);
         HttpHeaders headers = streamHeaders(download);
-        headers.setCacheControl("private, max-age=300");
         return stream(download, headers);
     }
 
@@ -98,28 +90,45 @@ public class CloudFileController {
         @PathVariable UUID accountId,
         @RequestParam(required = false) String parentId,
         @RequestParam String name,
-        HttpSession session
+        Principal principal
     ) {
-        return files.createFolder(identity.requireUserId(session), accountId, parentId, name);
+        return files.createFolder(ApiIdentity.userId(principal), accountId, parentId, name);
     }
 
     @PatchMapping("/files/{fileId}")
     public FileItem renameFile(
-        @PathVariable UUID accountId, @PathVariable String fileId, @RequestParam String name, HttpSession session
+        @PathVariable UUID accountId, @PathVariable String fileId, @RequestParam String name, Principal principal
     ) {
-        return files.rename(identity.requireUserId(session), accountId, fileId, name);
+        return files.rename(ApiIdentity.userId(principal), accountId, fileId, name);
     }
 
     @DeleteMapping("/files/{fileId}")
-    public Map<String, Boolean> trashFile(@PathVariable UUID accountId, @PathVariable String fileId, HttpSession session) {
-        files.trash(identity.requireUserId(session), accountId, fileId);
+    public Map<String, Boolean> trashFile(@PathVariable UUID accountId, @PathVariable String fileId, Principal principal) {
+        files.trash(ApiIdentity.userId(principal), accountId, fileId);
         return Map.of("trashed", true);
+    }
+
+    static ResponseEntity<StreamingResponseBody> fileContent(DownloadStream download, boolean inlineRequested) {
+        HttpHeaders headers = streamHeaders(download);
+        MediaType type = headers.getContentType();
+        boolean svg = type.getType().equals("image") && type.getSubtype().equals("svg+xml");
+        boolean canPreview = type.getType().equals("image") || MediaType.APPLICATION_PDF.includes(type)
+            || MediaType.TEXT_PLAIN.includes(type);
+        String disposition = inlineRequested && canPreview ? "inline" : "attachment";
+        if (svg) headers.set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+        headers.set("Referrer-Policy", "no-referrer");
+
+        String filename = URLEncoder.encode(download.filename(), StandardCharsets.UTF_8).replace("+", "%20");
+        headers.set(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename*=UTF-8''" + filename);
+        return stream(download, headers);
     }
 
     private static HttpHeaders streamHeaders(DownloadStream download) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(download.mimeType()));
         headers.set("X-Content-Type-Options", "nosniff");
+        headers.setCacheControl("no-store");
+        headers.set("X-Accel-Buffering", "no");
         if (download.size() >= 0) headers.setContentLength(download.size());
         return headers;
     }

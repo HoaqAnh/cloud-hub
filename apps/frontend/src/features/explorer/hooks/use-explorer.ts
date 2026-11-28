@@ -163,17 +163,31 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setFolderId(target.id)
   }
 
-  function downloadFile(file: FileItem) {
+  async function openFile(file: FileItem, inline: boolean) {
     const accountId = file.accountId ?? activeAccountId
     if (!accountId) return
-    window.open(explorerApi.contentUrl(accountId, file.id), '_blank', 'noopener,noreferrer')
+    setError('')
+    const tab = window.open('about:blank', '_blank')
+    if (!tab) {
+      setError(t('filePopupBlocked'))
+      return
+    }
+    tab.opener = null
+    try {
+      const { url } = await explorerApi.startFileStream(accountId, file.id, inline)
+      tab.location.replace(url)
+    } catch (reason) {
+      tab.close()
+      setError(reason instanceof Error ? reason.message : t('fileOpenFailed'))
+    }
+  }
+
+  function downloadFile(file: FileItem) {
+    void openFile(file, false)
   }
 
   function previewFile(file: FileItem) {
-    const accountId = file.accountId ?? activeAccountId
-    if (!accountId) return
-    const url = explorerApi.contentUrl(accountId, file.id, file.previewable)
-    window.open(url, '_blank', 'noopener,noreferrer')
+    void openFile(file, file.previewable)
   }
 
   async function createFolder(name: string) {

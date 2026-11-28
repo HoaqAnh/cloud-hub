@@ -34,13 +34,19 @@ class HttpRequestLogFilterTest {
     @Test
     void recordsFinalStatusAndApplicationErrorCodeWithoutSensitiveInputs() throws Exception {
         for (int status : new int[]{200, 400, 503}) {
-            var request = new MockHttpServletRequest("GET", "/api/item/private-id");
+            var request = new MockHttpServletRequest("POST", "/api/item/private-id");
+            request.setContent("""
+                {"sessionKey":"private-session", "code":"private-exchange"}
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             request.setQueryString("code=private-code");
             request.addHeader("Authorization", "Bearer private-token");
+            request.addHeader("Cookie", "__Host-cloudhub-session=private-cookie");
             request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/item/{id}");
             var response = new MockHttpServletResponse();
             filter.doFilter(request, response, (req, res) -> {
                 request.setAttribute(HttpRequestLogFilter.ERROR_CODE, "TEST_CODE");
+                response.addHeader("Set-Cookie", "__Host-cloudhub-session=private-new-cookie");
+                response.addHeader("Location", "https://callback.invalid/?code=private-redirect");
                 response.setStatus(status);
             });
             assertThat(events.list.getLast().getFormattedMessage())

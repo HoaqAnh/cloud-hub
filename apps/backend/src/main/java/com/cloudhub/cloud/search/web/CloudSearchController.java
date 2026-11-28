@@ -4,10 +4,10 @@ import com.cloudhub.cloud.search.application.CloudSearchService;
 import com.cloudhub.cloud.search.application.CloudSearchService.Options;
 import com.cloudhub.cloud.search.application.CloudSearchService.SearchGroup;
 import com.cloudhub.provider.FileItem;
-import com.cloudhub.security.SessionIdentity;
+import com.cloudhub.security.ApiIdentity;
 import com.cloudhub.web.FilePageResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import jakarta.servlet.http.HttpSession;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,11 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class CloudSearchController {
     private final CloudSearchService search;
-    private final SessionIdentity identity;
 
-    public CloudSearchController(CloudSearchService search, SessionIdentity identity) {
+    public CloudSearchController(CloudSearchService search) {
         this.search = search;
-        this.identity = identity;
     }
 
     @GetMapping("/api/search")
@@ -33,9 +31,9 @@ public class CloudSearchController {
         @RequestParam(required = false) String pageToken,
         @RequestParam(defaultValue = "all") String type,
         @RequestParam(defaultValue = "name") String sort,
-        HttpSession session
+        Principal principal
     ) {
-        UUID userId = identity.requireUserId(session);
+        UUID userId = ApiIdentity.userId(principal);
         var options = new Options(q, folderId, pageToken, type, sort);
         if (accountId != null && !accountId.isBlank()) {
             return FilePageResponse.from(search.searchAccount(userId, UUID.fromString(accountId), options));

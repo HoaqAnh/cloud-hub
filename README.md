@@ -11,7 +11,7 @@ CloudHub is a local multi-cloud file portal. Explorer supports copying and movin
 
 ## Start locally
 
-Create `.env` from `.env.example`. Set `CLOUDHUB_ADMIN_PASSWORD` to your local admin password and `CLOUDHUB_TOKEN_KEY` to a random secret (for example, generate one with `openssl rand -hex 32`). Keep the token key stable across restarts. On startup, the configured password sets or updates the configured local admin account. If upgrading from the old default token key, disconnect and reconnect existing cloud accounts after setting the new key. The backend and PostgreSQL bind to loopback.
+Create `.env` from `.env.example`. Set and retain `CLOUDHUB_TOKEN_KEY` to decrypt connected storage tokens. For a new install, generate this secret with `openssl rand -hex 32`. To sign in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google web OAuth client, set `CLOUDHUB_GOOGLE_LOGIN_ENABLED=true`, and generate a separate signing key with `openssl rand -base64 32` for `CLOUDHUB_JWT_KEY`. Register the configured Google callback for the frontend origin. Open the frontend and sign in with Google. CloudHub creates an account on first sign-in and uses the same account on later sign-ins. See the [Google sign-in setup](docs/cloud_storage_portal_oidc_enrollment.md). The backend and PostgreSQL bind to loopback.
 
 PowerShell:
 
@@ -25,7 +25,7 @@ Linux, macOS, or Bash:
 cp .env.example .env
 ```
 
-The dev scripts load `.env` into the backend process. If `.env` is absent, they use `.env.example`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google Drive OAuth, `DROPBOX_CLIENT_ID` and `DROPBOX_CLIENT_SECRET` for Dropbox OAuth, or `ONEDRIVE_CLIENT_ID` and `ONEDRIVE_CLIENT_SECRET` for Microsoft personal-account OneDrive OAuth. Configure the matching redirect URI in each provider app; keep secrets out of frontend variables.
+The dev scripts load `.env` into the backend process. If `.env` is absent, they use `.env.example`. Google Drive and Google sign-in share the Google OAuth credentials by default. Each uses its own callback. Set `DROPBOX_CLIENT_ID` and `DROPBOX_CLIENT_SECRET` for Dropbox OAuth and `ONEDRIVE_CLIENT_ID` and `ONEDRIVE_CLIENT_SECRET` for Microsoft personal-account OneDrive OAuth. Register the matching frontend-origin callback in each provider app; keep secrets out of frontend variables.
 
 PowerShell:
 
@@ -45,6 +45,8 @@ Services:
 - Backend: http://localhost:8080
 - PostgreSQL: localhost:55432
 
+See the [web auth cutover and rollback runbook](docs/cloud_storage_portal_auth_cutover.md) for upgrading an existing deployment.
+
 ## Backend development
 
 See the [backend architecture](apps/backend/README.md) for the package layout and dependency rules.
@@ -61,7 +63,7 @@ The backend prints a request summary to stdout and returns an `X-Request-ID` res
 
 - `packages/ui`: shared shadcn/ui primitives, added with the shadcn CLI
 - `packages/contracts`: shared TypeScript API/domain interfaces
-- `packages/api-client`: cookie-aware API transport and typed errors
+- `packages/api-client`: JSON API transport and typed errors
 - `packages/i18n`: [English and Vietnamese translations](packages/i18n/README.md)
 
 Frontend features are organized under `apps/frontend/src/features/<feature>` with separate `api`, `hooks`, and `components` layers. See [the frontend README](apps/frontend/README.md) for the development commands and component conventions.

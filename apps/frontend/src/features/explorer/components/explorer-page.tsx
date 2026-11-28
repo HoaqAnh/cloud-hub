@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   ArrowDownAZ,
   ArrowUpDown,
@@ -93,28 +93,69 @@ function FileRow({ file, state, t }: {
   )
 }
 
+function FileThumbnail({ accountId, fileId, fallback }: {
+  accountId: string
+  fileId: string
+  fallback: ReactNode
+}) {
+  const element = useRef<HTMLSpanElement>(null)
+  const [url, setUrl] = useState<string>()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+
+    function load() {
+      void explorerApi.thumbnail(accountId, fileId, controller.signal).then((blob) => {
+        if (controller.signal.aborted) return
+        objectUrl = URL.createObjectURL(blob)
+        setUrl(objectUrl)
+      }).catch(() => {
+        // Keep the file icon when the provider cannot supply a thumbnail.
+      })
+    }
+
+    let observer: IntersectionObserver | undefined
+    if (typeof IntersectionObserver === 'undefined') {
+      load()
+    } else if (element.current) {
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer?.disconnect()
+        load()
+      })
+      observer.observe(element.current)
+    }
+
+    return () => {
+      observer?.disconnect()
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [accountId, fileId])
+
+  return (
+    <span ref={element} className="grid size-full place-items-center">
+      {url ? <img src={url} alt="" className="size-full object-cover" onError={() => setUrl(undefined)} /> : fallback}
+    </span>
+  )
+}
+
 function FileCard({ file, state, t }: {
   file: FileItem
   state: ReturnType<typeof useExplorer>
   t: Translate
 }) {
   const accountId = file.accountId ?? state.activeAccountId
-  const thumbnailUrl = file.thumbnailUrl && accountId
-    ? explorerApi.thumbnailUrl(accountId, file.id)
-    : null
+  const icon = <FileIcon file={file} className={`size-9 ${file.type === 'FOLDER' ? 'text-violet-500' : 'text-slate-400'}`} />
 
   return (
     <Card className="group overflow-hidden border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
       <button onClick={() => state.navigateFolder(file)} className="block w-full p-3 text-left">
         <span className="grid aspect-[1.65] place-items-center overflow-hidden rounded-xl bg-slate-50">
-          {thumbnailUrl ? (
-            <img src={thumbnailUrl} alt="" className="size-full object-cover" loading="lazy" />
-          ) : (
-            <FileIcon
-              file={file}
-              className={`size-9 ${file.type === 'FOLDER' ? 'text-violet-500' : 'text-slate-400'}`}
-            />
-          )}
+          {file.thumbnailUrl && accountId
+            ? <FileThumbnail key={`${accountId}:${file.id}`} accountId={accountId} fileId={file.id} fallback={icon} />
+            : icon}
         </span>
         <span className="mt-3 block">
           <FileName file={file} t={t} />

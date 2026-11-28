@@ -21,6 +21,8 @@ interface DashboardPageProps {
   error: Error | null
   t: Translate
   onRefresh: () => void
+  connecting: boolean
+  onConnect: (provider: string) => void
   onDisconnect: (account: Account) => void
   onBrowse: (account: Account) => void
 }
@@ -30,10 +32,6 @@ const providers = [
   { id: 'dropbox', label: 'connectDropbox' as const, color: 'bg-sky-50 text-sky-600', icon: Cloud },
   { id: 'onedrive', label: 'connectOneDrive' as const, color: 'bg-indigo-50 text-indigo-600', icon: Cloud },
 ]
-
-function providerUrl(providerId: string) {
-  return `/api/oauth/${providerId}/start`
-}
 
 function StatCard({
   label,
@@ -72,6 +70,8 @@ export function DashboardPage({
   error,
   t,
   onRefresh,
+  connecting,
+  onConnect,
   onDisconnect,
   onBrowse,
 }: DashboardPageProps) {
@@ -263,10 +263,12 @@ export function DashboardPage({
           </CardHeader>
           <CardContent className="space-y-2">
             {providers.map(({ id, label, color, icon: Icon }) => (
-              <a
+              <button
                 key={id}
-                href={providerUrl(id)}
-                className="group flex items-center justify-between rounded-xl border border-slate-100 p-3 transition-colors hover:border-violet-200 hover:bg-violet-50/60"
+                type="button"
+                disabled={connecting}
+                onClick={() => onConnect(id)}
+                className="group flex w-full items-center justify-between rounded-xl disabled:opacity-60 border border-slate-100 p-3 transition-colors hover:border-violet-200 hover:bg-violet-50/60"
               >
                 <span className="flex items-center gap-3">
                   <span className={`grid size-10 place-items-center rounded-xl ${color}`}>
@@ -275,7 +277,7 @@ export function DashboardPage({
                   <span className="text-sm font-medium text-slate-800">{t(label)}</span>
                 </span>
                 <Plus className="size-4 text-slate-400 transition-colors group-hover:text-violet-600" />
-              </a>
+              </button>
             ))}
             <p className="pt-3 text-xs leading-5 text-slate-400">{t('authorizationNotice')}</p>
           </CardContent>

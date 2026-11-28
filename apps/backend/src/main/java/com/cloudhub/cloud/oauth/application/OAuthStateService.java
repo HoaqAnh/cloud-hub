@@ -1,10 +1,11 @@
 package com.cloudhub.cloud.oauth.application;
 
-import com.cloudhub.cloud.oauth.persistence.OAuthState;
 import com.cloudhub.cloud.oauth.persistence.OAuthStateRepository;
 import com.cloudhub.provider.ProviderType;
+import com.cloudhub.security.TokenCipher;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,22 +13,32 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OAuthStateService {
     private final OAuthStateRepository states;
+    private final TokenCipher cipher;
 
-    public OAuthStateService(OAuthStateRepository states) {
+    public OAuthStateService(OAuthStateRepository states, TokenCipher cipher) {
         this.states = states;
+        this.cipher = cipher;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public String consume(String state, ProviderType provider, UUID userId) {
+    public Connection consume(String state, ProviderType provider, String browserHash) {
         Instant now = Instant.now();
-        OAuthState oauth = states.findById(state)
-            .filter(candidate -> candidate.getProvider() == provider)
-            .filter(candidate -> candidate.getUser().getId().equals(userId))
-            .filter(candidate -> candidate.getExpiresAt().isAfter(now))
-            .orElseThrow(() -> new IllegalArgumentException("Invalid or expired OAuth state"));
-        if (states.consume(state, provider, userId, now) != 1) {
-            throw new IllegalArgumentException("Invalid or expired OAuth state");
-        }
-        return oauth.getCodeVerifierEnc();
+        var pending = states.findById(state)
+            .filter(candidate -> candidate.getProvider() == provider && browserHash.equals(candidate.getBrowserHash()))
+            .orElseThrow(OAuthStateService::invalidState);
+        if (states.consume(state, provider, browserHash, now) != 1) throw invalidState();
+        return new Connection(pending.getUser().getId(), cipher.decrypt(pending.getCodeVerifierEnc()));
     }
+
+    @Scheduled(cron = "0 */15 * * * *", zone = "UTC")
+    @Transactional
+    public void deleteExpired() {
+        states.deleteExpired(Instant.now());
+    }
+
+    private static IllegalArgumentException invalidState() {
+        return new IllegalArgumentException("Invalid or expired OAuth state");
+    }
+
+    public record Connection(UUID userId, String verifier) {}
 }

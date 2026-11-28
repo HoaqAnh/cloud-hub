@@ -1,53 +1,76 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest } from '../../../../packages/api-client/src/index'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
+const csrf = () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-token' })
+const session = (accessToken: string) => Response.json({
+  accessToken,
+  expiresAt: new Date(Date.now() + 60_000).toISOString(),
 })
 
-describe('shared API client', () => {
-  it('sends cookie credentials and parses JSON responses', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ authenticated: true }), {
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    )
-    vi.stubGlobal('fetch', fetchMock)
+beforeEach(() => vi.resetModules())
+afterEach(() => vi.unstubAllGlobals())
 
-    await expect(apiRequest<{ authenticated: boolean }>('/api/auth/me')).resolves.toEqual({
-      authenticated: true,
-    })
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/auth/me',
-      expect.objectContaining({ credentials: 'include' }),
-    )
-  })
-
-  it('fetches a session CSRF token before sending a mutation', async () => {
+describe('web API client', () => {
+  it('restores the web session once for concurrent requests and sends bearer on business mutations', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ headerName: 'X-CSRF-TOKEN', token: 'test-token' }))
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(session('access'))
+      .mockResolvedValueOnce(Response.json({ authenticated: true }))
       .mockResolvedValueOnce(Response.json({ moved: true }))
     vi.stubGlobal('fetch', fetchMock)
+    const { apiRequest } = await import('./api-client')
 
-    await expect(apiRequest('/api/transfers/example/retry-source', { method: 'POST' }))
-      .resolves.toEqual({ moved: true })
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/csrf')
-    expect(fetchMock.mock.calls[1][1].headers.get('X-CSRF-TOKEN')).toBe('test-token')
+    await expect(Promise.all([
+      apiRequest('/api/auth/me'),
+      apiRequest('/api/transfers/example/retry-source', { method: 'POST' }),
+    ])).resolves.toEqual([{ authenticated: true }, { moved: true }])
+
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+      '/api/auth/csrf', '/api/auth/refresh', '/api/auth/me', '/api/transfers/example/retry-source',
+    ])
+    expect(fetchMock.mock.calls[1][1].headers.get('X-CSRF-TOKEN')).toBe('csrf-token')
+    expect(fetchMock.mock.calls[3][1].headers.get('Authorization')).toBe('Bearer access')
+    expect(fetchMock.mock.calls[3][1].headers.has('X-CSRF-TOKEN')).toBe(false)
+    expect(fetchMock.mock.calls[3][1].credentials).toBe('omit')
   })
 
-  it('exposes API error status and provider error code', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ detail: 'Quota exceeded', code: 'LIMIT_REACHED' }), {
-        status: 429,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    ))
+  it('retries a bearer challenge once while preserving provider authentication errors', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(session('old'))
+      .mockResolvedValueOnce(new Response(null, { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } }))
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(session('fresh'))
+      .mockResolvedValueOnce(Response.json({
+        detail: 'Account needs reconnect',
+        code: 'PROVIDER_UNAUTHORIZED',
+      }, { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { apiRequest } = await import('./api-client')
 
     await expect(apiRequest('/api/files')).rejects.toMatchObject({
       name: 'ApiError',
-      message: 'Quota exceeded [LIMIT_REACHED]',
-      status: 429,
-      code: 'LIMIT_REACHED',
-    } satisfies Partial<ApiError>)
+      message: 'Account needs reconnect [PROVIDER_UNAUTHORIZED]',
+      status: 401,
+      code: 'PROVIDER_UNAUTHORIZED',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(6)
+    expect(fetchMock.mock.calls[5][1].headers.get('Authorization')).toBe('Bearer fresh')
+  })
+
+  it('clears the session when refresh is denied and stops further refresh attempts', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(Response.json({ code: 'SESSION_INVALID' }, { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { apiRequest } = await import('./api-client')
+    const { onSessionEnd } = await import('../features/auth/api/web-session')
+    const listener = vi.fn()
+    const unsubscribe = onSessionEnd(listener)
+
+    await expect(apiRequest('/api/accounts')).rejects.toMatchObject({ status: 401 })
+    await expect(apiRequest('/api/accounts')).rejects.toMatchObject({ status: 401 })
+    expect(listener).toHaveBeenCalledOnce()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    unsubscribe()
   })
 })
