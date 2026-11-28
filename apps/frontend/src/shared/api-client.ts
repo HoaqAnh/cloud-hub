@@ -5,7 +5,7 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
   const headers = new Headers(options.headers)
   const send = (token: string) => {
     headers.set('Authorization', `Bearer ${token}`)
-    return fetch(path, { ...options, credentials: 'omit', redirect: 'error', headers })
+    return fetch(path, { credentials: 'omit', ...options, redirect: 'error', headers })
   }
 
   const accessToken = await getAccessToken()

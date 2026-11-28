@@ -8,6 +8,7 @@
   "browseFilesDescription": "Browse your connected files",
   "storageDescription": "Storage available to this workspace",
   "connectProviderDescription": "Link another provider to your workspace.",
+  "storageConnectCancelled": "The storage connection was cancelled.",
   "authorizationNotice": "You will be redirected to your provider to authorize a secure connection.",
   "cloudTogether": "Your cloud, together",
   "cloudTogetherDescription": "One calm place to manage every connected drive.",

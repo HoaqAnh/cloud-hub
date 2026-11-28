@@ -38,6 +38,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health", "/api/auth/csrf", "/api/auth/oidc/google", "/api/auth/extension/start").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/oauth/google/callback", "/api/oauth/dropbox/callback",
+                    "/api/oauth/onedrive/callback").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/extension/exchange", "/api/auth/extension/refresh",
                     "/api/auth/extension/logout").permitAll()

@@ -22,6 +22,9 @@ public class OAuthState {
     @Column(name = "code_verifier_enc")
     private String codeVerifierEnc;
 
+    @Column(name = "browser_hash", length = 43)
+    private String browserHash;
+
     @Enumerated(EnumType.STRING)
     private ProviderType provider;
 
@@ -34,15 +37,18 @@ public class OAuthState {
 
     protected OAuthState() {}
 
-    public OAuthState(String state, String codeVerifier, ProviderType provider, User user) {
+    public OAuthState(String state, String codeVerifierEnc, String browserHash, ProviderType provider,
+                      User user, Instant expiresAt) {
         this.state = state;
-        this.codeVerifierEnc = codeVerifier;
+        this.codeVerifierEnc = codeVerifierEnc;
+        this.browserHash = browserHash;
         this.provider = provider;
         this.user = user;
-        this.expiresAt = Instant.now().plusSeconds(600);
+        this.expiresAt = expiresAt;
     }
 
     public String getState() { return state; }
+    public String getBrowserHash() { return browserHash; }
     public String getCodeVerifierEnc() { return codeVerifierEnc; }
     public ProviderType getProvider() { return provider; }
     public User getUser() { return user; }

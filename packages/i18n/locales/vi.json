@@ -8,6 +8,7 @@
   "browseFilesDescription": "Duyệt các tệp đã kết nối",
   "storageDescription": "Dung lượng của không gian làm việc",
   "connectProviderDescription": "Liên kết dịch vụ lưu trữ khác.",
+  "storageConnectCancelled": "Kết nối tài khoản lưu trữ đã bị hủy.",
   "authorizationNotice": "Bạn sẽ được chuyển tới nhà cung cấp để cấp quyền kết nối an toàn.",
   "cloudTogether": "Tất cả đám mây, cùng một nơi",
   "cloudTogetherDescription": "Không gian gọn gàng để quản lý mọi ổ đĩa đã kết nối.",

@@ -21,8 +21,6 @@ import com.cloudhub.auth.persistence.UserRepository;
 import com.cloudhub.cloud.account.application.AccessTokenService;
 import com.cloudhub.cloud.account.persistence.CloudAccount;
 import com.cloudhub.cloud.account.persistence.CloudAccountRepository;
-import com.cloudhub.cloud.oauth.application.OAuthStateService;
-import com.cloudhub.cloud.oauth.persistence.OAuthState;
 import com.cloudhub.cloud.oauth.persistence.OAuthStateRepository;
 import com.cloudhub.cloud.transfer.persistence.PendingMove;
 import com.cloudhub.cloud.transfer.persistence.PendingMoveRepository;
@@ -32,6 +30,11 @@ import com.cloudhub.provider.Page;
 import com.cloudhub.provider.GoogleApiException;
 import com.cloudhub.provider.google.GoogleDriveProvider;
 import com.cloudhub.provider.ProviderType;
+import com.cloudhub.provider.ProviderRegistry;
+import com.cloudhub.provider.dropbox.DropboxProvider;
+import com.cloudhub.provider.onedrive.OneDriveProvider;
+import jakarta.servlet.http.Cookie;
+import java.util.Locale;
 import com.cloudhub.provider.TokenSet;
 import com.cloudhub.security.JwtTokens;
 import com.cloudhub.security.TokenCipher;
@@ -43,6 +46,11 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -51,7 +59,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = { "cloudhub.admin.username=admin", "cloudhub.admin.password=test-admin-password" })
+@SpringBootTest(properties = {
+    "cloudhub.admin.username=admin", "cloudhub.admin.password=test-admin-password",
+    "google.client-id=test-google", "google.client-secret=test-google-secret",
+    "dropbox.client-id=test-dropbox",
+    "onedrive.client-id=test-onedrive", "onedrive.client-secret=test-onedrive-secret"
+})
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 class CloudOperationsTest {
@@ -59,17 +72,21 @@ class CloudOperationsTest {
     @Autowired UserRepository users;
     @Autowired CloudAccountRepository accounts;
     @Autowired OAuthStateRepository states;
-    @Autowired OAuthStateService oauthStates;
+    @Autowired ProviderRegistry providers;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired ObjectMapper json;
     @Autowired AccessTokenService tokens;
     @Autowired TokenCipher cipher;
     @Autowired JwtTokens jwt;
     @Autowired PendingMoveRepository moves;
     @MockitoSpyBean GoogleDriveProvider google;
+    @MockitoSpyBean DropboxProvider dropbox;
+    @MockitoSpyBean OneDriveProvider onedrive;
 
     @Test
     void protectsPrivateRoutesAndRequiresCsrfForLogin() throws Exception {
         mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/oauth/google/start")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/oauth/google/start")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType("application/json")
             .content("{\"username\":\"admin\",\"password\":\"test-admin-password\"}"))
             .andExpect(status().isForbidden());
@@ -82,27 +99,80 @@ class CloudOperationsTest {
         mvc.perform(post("/api/auth/logout").session(session).with(csrf())).andExpect(status().isOk());
     }
 
-    @Test
-    void oauthCallbackRejectsWrongProviderAndConsumesAValidStateOnce() throws Exception {
-        User user = user();
-        String state = UUID.randomUUID().toString();
-        states.save(new OAuthState(state, "verifier", ProviderType.GOOGLE, user));
-        var bearer = bearer(user);
-        String externalId = UUID.randomUUID().toString();
-        doReturn(new TokenSet("access", "refresh", Instant.now().plusSeconds(3600)))
-            .when(google).exchangeCode("fake-code", "verifier");
-        doReturn(new AccountInfo(externalId, "drive", "", "")).when(google).getAccountInfo("access");
+    @ParameterizedTest
+    @EnumSource(ProviderType.class)
+    void relinksTheSameCloudAccountFromTheStartingBrowser(ProviderType provider) throws Exception {
+        User owner = user();
+        var source = new CloudAccount(owner, provider, UUID.randomUUID().toString());
+        source.setTokens(cipher.encrypt("previous"), cipher.encrypt("existing-refresh"), Instant.now().plusSeconds(3600));
+        source = accounts.save(source);
 
-        mvc.perform(get("/api/oauth/dropbox/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
-            .andExpect(status().isBadRequest());
-        assertThatThrownBy(() -> oauthStates.consume(state, ProviderType.GOOGLE, user().getId()))
-            .isInstanceOf(IllegalArgumentException.class);
-        mvc.perform(get("/api/oauth/google/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
-            .andExpect(status().isFound()).andExpect(header().string("Location", "http://localhost:5173/dashboard"));
-        mvc.perform(get("/api/oauth/google/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
-            .andExpect(status().isBadRequest());
-        verify(google).exchangeCode("fake-code", "verifier");
+        var start = startConnection(owner, provider);
+        var adapter = providers.get(provider);
+        var pending = states.findById(start.state()).orElseThrow();
+        String verifier = cipher.decrypt(pending.getCodeVerifierEnc());
+        assertThat(start.challenge()).isEqualTo(adapter.createCodeChallenge(verifier));
+        assertThat(pending.getUser().getId()).isEqualTo(owner.getId());
+        doReturn(new TokenSet("access", null, Instant.now().plusSeconds(3600)))
+            .when(adapter).exchangeCode("fake-code", verifier);
+        doReturn(new AccountInfo(source.getExternalAccountId(), "updated", "", ""))
+            .when(adapter).getAccountInfo("access");
+
+        mvc.perform(callback(provider, start.state())).andExpect(status().isBadRequest());
+        var foreignCookie = new Cookie(start.cookie().getName(), com.cloudhub.security.AuthSecrets.randomToken());
+        mvc.perform(callback(provider, start.state()).cookie(foreignCookie)).andExpect(status().isBadRequest());
+        var wrongProvider = provider == ProviderType.GOOGLE ? ProviderType.DROPBOX : ProviderType.GOOGLE;
+        mvc.perform(callback(wrongProvider, start.state()).cookie(start.cookie())).andExpect(status().isBadRequest());
+        mvc.perform(callback(provider, start.state()).cookie(start.cookie()))
+            .andExpect(status().isFound()).andExpect(header().string("Location", "/dashboard"));
+        mvc.perform(callback(provider, start.state()).cookie(start.cookie())).andExpect(status().isBadRequest());
+
+        var updated = accounts.findById(source.getId()).orElseThrow();
+        assertThat(updated.getUser().getId()).isEqualTo(owner.getId());
+        assertThat(updated.getDisplayName()).isEqualTo("updated");
+        assertThat(cipher.decrypt(updated.getRefreshTokenEnc())).isEqualTo("existing-refresh");
+        verify(adapter).exchangeCode("fake-code", verifier);
     }
+
+    @Test
+    void rejectsExpiredStorageCallbacksAndRefusesToRelinkAnotherUsersAccount() throws Exception {
+        var start = startConnection(user(), ProviderType.GOOGLE);
+        jdbc.update("update oauth_states set expires_at = CURRENT_TIMESTAMP where state = ?", start.state());
+        mvc.perform(callback(ProviderType.GOOGLE, start.state()).cookie(start.cookie()))
+            .andExpect(status().isBadRequest());
+
+        var owned = account(user(), "original", "refresh", Instant.now().plusSeconds(3600));
+        var foreign = startConnection(user(), ProviderType.GOOGLE);
+        var verifier = cipher.decrypt(states.findById(foreign.state()).orElseThrow().getCodeVerifierEnc());
+        doReturn(new TokenSet("foreign", "foreign-refresh", Instant.now().plusSeconds(3600)))
+            .when(google).exchangeCode("fake-code", verifier);
+        doReturn(new AccountInfo(owned.getExternalAccountId(), "invalid", "", ""))
+            .when(google).getAccountInfo("foreign");
+        mvc.perform(callback(ProviderType.GOOGLE, foreign.state()).cookie(foreign.cookie()))
+            .andExpect(status().isBadRequest());
+        assertThat(cipher.decrypt(accounts.findById(owned.getId()).orElseThrow().getAccessTokenEnc()))
+            .isEqualTo("original");
+    }
+
+    private StorageStart startConnection(User owner, ProviderType provider) throws Exception {
+        var start = mvc.perform(post("/api/oauth/{provider}/start", provider.name().toLowerCase(Locale.ROOT))
+                .header("Authorization", bearer(owner)))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        var url = json.readTree(start.getContentAsString()).get("authorizationUrl").asText();
+        var params = UriComponentsBuilder.fromUriString(url).build().getQueryParams();
+        String state = params.getFirst("state");
+        assertThat(params.getFirst("code_challenge_method")).isEqualTo("S256");
+        return new StorageStart(state, params.getFirst("code_challenge"),
+            start.getCookie("__Host-cloudhub-storage-oauth-" + state));
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder callback(
+        ProviderType provider, String state) {
+        return get("/api/oauth/{provider}/callback", provider.name().toLowerCase(Locale.ROOT))
+            .param("code", "fake-code").param("state", state);
+    }
+
+    private record StorageStart(String state, String challenge, Cookie cookie) {}
 
     @Test
     void preservesAccountAndSearchResponseShapes() throws Exception {

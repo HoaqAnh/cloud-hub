@@ -110,7 +110,7 @@ cloud-storage-portal/
 | Frontend (Vite)       | `http://localhost:5173`                               |
 | Backend (Spring Boot) | `http://localhost:8080`                               |
 | PostgreSQL            | `localhost:5432`                                      |
-| OAuth redirect URI    | `http://localhost:8080/api/oauth/{provider}/callback` |
+| OAuth redirect URI    | `http://localhost:5173/api/oauth/{provider}/callback` |
 
 > Dùng `localhost` nhất quán (không trộn `127.0.0.1`), vì redirect URI phải khớp chính xác với cấu hình ở provider.
 

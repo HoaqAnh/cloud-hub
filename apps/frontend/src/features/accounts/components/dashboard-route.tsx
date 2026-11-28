@@ -1,4 +1,6 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
+import { accountsApi } from '../api/accounts-api'
 import type { Account } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { DashboardPage } from './dashboard-page'
@@ -11,6 +13,12 @@ interface DashboardRouteProps {
 export function DashboardRoute({ t }: DashboardRouteProps) {
   const navigate = useNavigate()
   const state = useAccounts()
+  const search = useRouterState({ select: (router) => router.location.searchStr })
+  const cancelled = new URLSearchParams(search).get('oauth') === 'cancelled'
+  const connect = useMutation({
+    mutationFn: accountsApi.startConnect,
+    onSuccess: ({ authorizationUrl }) => window.location.assign(authorizationUrl),
+  })
 
   function disconnect(account: Account) {
     if (window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)) {
@@ -29,7 +37,10 @@ export function DashboardRoute({ t }: DashboardRouteProps) {
       quotas={state.quotas}
       quotaErrors={state.quotaErrors}
       isLoading={state.isLoading}
-      error={state.error ?? state.disconnectError}
+      error={state.error ?? state.disconnectError ?? connect.error
+        ?? (cancelled ? new Error(t('storageConnectCancelled')) : null)}
+      connecting={connect.isPending}
+      onConnect={connect.mutate}
       t={t}
       onRefresh={() => void state.refetch()}
       onDisconnect={disconnect}
