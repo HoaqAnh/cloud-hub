@@ -1,7 +1,8 @@
 package com.cloudhub.auth.web;
 
 import com.cloudhub.auth.application.AuthService;
-import com.cloudhub.security.SessionIdentity;
+import com.cloudhub.security.ApiIdentity;
+import java.security.Principal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    public static final String LEGACY_SESSION_USER = "CLOUDHUB_USER";
     private final AuthService auth;
 
     public AuthController(AuthService auth) {
@@ -29,7 +31,7 @@ public class AuthController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
         HttpSession session = servletRequest.getSession();
         servletRequest.changeSessionId();
-        session.setAttribute(SessionIdentity.SESSION_USER, user.id().toString());
+        session.setAttribute(AuthController.LEGACY_SESSION_USER, user.id().toString());
         session.setMaxInactiveInterval(24 * 60 * 60);
         return Map.of("authenticated", true, "username", user.username());
     }
@@ -46,10 +48,10 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> me(HttpSession session) {
-        return auth.findIdentity(SessionIdentity.userId(session))
+    public Map<String, Object> me(Principal principal) {
+        return auth.findIdentity(ApiIdentity.userId(principal))
             .map(user -> Map.<String, Object>of("authenticated", true, "username", user.username()))
-            .orElse(Map.of("authenticated", false));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
     public record LoginRequest(String username, String password) {}

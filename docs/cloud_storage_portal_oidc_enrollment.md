@@ -15,3 +15,9 @@ COMMIT;
 ```
 
 Nếu đã có ánh xạ, kiểm tra UUID đã được lưu trước khi xác nhận. Tạo tài khoản mới qua quy trình cấp quyền của người vận hành trước khi thêm ánh xạ. Email Google không tham gia tra cứu tài khoản CloudHub. Các liên kết lưu trữ tiếp tục tham chiếu UUID hiện có. Google Drive dùng bộ cấu hình OAuth riêng.
+
+## JWT CloudHub
+
+Cấu hình `CLOUDHUB_JWT_ISSUER` (URL HTTPS của môi trường), `CLOUDHUB_JWT_AUDIENCE`, và khóa ký riêng `CLOUDHUB_JWT_KEY` (Base64 của ít nhất 32 byte ngẫu nhiên, lưu trong secret store). Đặt `CLOUDHUB_JWT_KEY_ID` riêng cho mỗi khóa. TTL mặc định là 5 phút qua `CLOUDHUB_JWT_TTL=PT5M`. Đồng bộ đồng hồ của các replica để kiểm tra thời hạn.
+
+Để xoay khóa khi triển khai cuốn chiếu, phân phối ID và khóa mới bằng `CLOUDHUB_JWT_ALTERNATE_KEY_ID` và `CLOUDHUB_JWT_ALTERNATE_KEY` cho mọi replica. Sau đó chuyển khóa mới sang vị trí ký chính và khóa cũ sang vị trí phụ. Chờ hết TTL kể từ lần ký cuối bằng khóa cũ rồi xóa khóa phụ. Khi khóa bị lộ, bỏ khóa đó khỏi danh sách xác minh ngay và để client làm mới phiên.

@@ -33,7 +33,7 @@ import com.cloudhub.provider.GoogleApiException;
 import com.cloudhub.provider.google.GoogleDriveProvider;
 import com.cloudhub.provider.ProviderType;
 import com.cloudhub.provider.TokenSet;
-import com.cloudhub.security.SessionIdentity;
+import com.cloudhub.security.JwtTokens;
 import com.cloudhub.security.TokenCipher;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -62,6 +62,7 @@ class CloudOperationsTest {
     @Autowired OAuthStateService oauthStates;
     @Autowired AccessTokenService tokens;
     @Autowired TokenCipher cipher;
+    @Autowired JwtTokens jwt;
     @Autowired PendingMoveRepository moves;
     @MockitoSpyBean GoogleDriveProvider google;
 
@@ -76,7 +77,8 @@ class CloudOperationsTest {
             .content("{\"username\":\"admin\",\"password\":\"test-admin-password\"}"))
             .andExpect(status().isOk()).andReturn();
         var session = (MockHttpSession) login.getRequest().getSession(false);
-        mvc.perform(get("/api/accounts").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/api/accounts").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/accounts").header("Authorization", bearer(user()))).andExpect(status().isOk());
         mvc.perform(post("/api/auth/logout").session(session).with(csrf())).andExpect(status().isOk());
     }
 
@@ -85,19 +87,19 @@ class CloudOperationsTest {
         User user = user();
         String state = UUID.randomUUID().toString();
         states.save(new OAuthState(state, "verifier", ProviderType.GOOGLE, user));
-        var session = session(user);
+        var bearer = bearer(user);
         String externalId = UUID.randomUUID().toString();
         doReturn(new TokenSet("access", "refresh", Instant.now().plusSeconds(3600)))
             .when(google).exchangeCode("fake-code", "verifier");
         doReturn(new AccountInfo(externalId, "drive", "", "")).when(google).getAccountInfo("access");
 
-        mvc.perform(get("/api/oauth/dropbox/callback").session(session).param("code", "fake-code").param("state", state))
+        mvc.perform(get("/api/oauth/dropbox/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
             .andExpect(status().isBadRequest());
         assertThatThrownBy(() -> oauthStates.consume(state, ProviderType.GOOGLE, user().getId()))
             .isInstanceOf(IllegalArgumentException.class);
-        mvc.perform(get("/api/oauth/google/callback").session(session).param("code", "fake-code").param("state", state))
+        mvc.perform(get("/api/oauth/google/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
             .andExpect(status().isFound()).andExpect(header().string("Location", "http://localhost:5173/dashboard"));
-        mvc.perform(get("/api/oauth/google/callback").session(session).param("code", "fake-code").param("state", state))
+        mvc.perform(get("/api/oauth/google/callback").header("Authorization", bearer).param("code", "fake-code").param("state", state))
             .andExpect(status().isBadRequest());
         verify(google).exchangeCode("fake-code", "verifier");
     }
@@ -106,26 +108,26 @@ class CloudOperationsTest {
     void preservesAccountAndSearchResponseShapes() throws Exception {
         User owner = user();
         CloudAccount source = account(owner, "search-access", null, Instant.now().plusSeconds(3600));
-        var session = session(owner);
+        var bearer = bearer(owner);
         doReturn(new Page<>(List.of(), null)).when(google)
             .listRoot("search-access", null, null, source.getId().toString(), "all", "name");
         doReturn(new Page<>(List.of(), null)).when(google)
             .search("search-access", "report", null, null, source.getId().toString(), "all", "name");
 
-        mvc.perform(get("/api/accounts").session(session))
+        mvc.perform(get("/api/accounts").header("Authorization", bearer))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].id").value(source.getId().toString()))
             .andExpect(jsonPath("$[0].provider").value("GOOGLE"))
             .andExpect(jsonPath("$[0].displayName").value("Google Drive"))
             .andExpect(jsonPath("$[0].email").value(""))
             .andExpect(jsonPath("$[0].capabilities.download").value(true));
-        mvc.perform(get("/api/accounts/{id}/files", source.getId()).session(session))
+        mvc.perform(get("/api/accounts/{id}/files", source.getId()).header("Authorization", bearer))
             .andExpect(status().isOk()).andExpect(jsonPath("$.nextPageToken").value(""));
         mvc.perform(get("/api/search").param("q", "report").param("accountId", source.getId().toString())
-                .session(session))
+                .header("Authorization", bearer))
             .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty())
             .andExpect(jsonPath("$.nextPageToken").value(""));
-        mvc.perform(get("/api/search").param("q", "report").param("providers", "google").session(session))
+        mvc.perform(get("/api/search").param("q", "report").param("providers", "google").header("Authorization", bearer))
             .andExpect(status().isOk()).andExpect(jsonPath("$.q").value("report"))
             .andExpect(jsonPath("$.groups[0].accountName").value("GOOGLE"))
             .andExpect(jsonPath("$.groups[0].status").value("ok"))
@@ -137,7 +139,7 @@ class CloudOperationsTest {
     void streamsDownloadAndThumbnailWithExistingHeaders() throws Exception {
         User owner = user();
         CloudAccount source = account(owner, "stream-access", null, Instant.now().plusSeconds(3600));
-        var session = session(owner);
+        var bearer = bearer(owner);
         byte[] bytes = "file content".getBytes(StandardCharsets.UTF_8);
         doReturn(new DownloadStream(new ByteArrayInputStream(bytes), bytes.length, "text/plain", "tệp gốc.txt"))
             .when(google).download("stream-access", "file");
@@ -145,7 +147,7 @@ class CloudOperationsTest {
             .when(google).thumbnail("stream-access", "file");
 
         var download = mvc.perform(get("/api/accounts/{id}/files/file/content", source.getId())
-                .param("disposition", "inline").session(session))
+                .param("disposition", "inline").header("Authorization", bearer))
             .andExpect(request().asyncStarted()).andReturn();
         mvc.perform(asyncDispatch(download)).andExpect(status().isOk())
             .andExpect(header().string("Content-Disposition", "inline; filename*=UTF-8''t%E1%BB%87p%20g%E1%BB%91c.txt"))
@@ -153,7 +155,7 @@ class CloudOperationsTest {
             .andExpect(header().string("Content-Length", Integer.toString(bytes.length)))
             .andExpect(content().contentType("text/plain")).andExpect(content().bytes(bytes));
 
-        var thumbnail = mvc.perform(get("/api/accounts/{id}/files/file/thumbnail", source.getId()).session(session))
+        var thumbnail = mvc.perform(get("/api/accounts/{id}/files/file/thumbnail", source.getId()).header("Authorization", bearer))
             .andExpect(request().asyncStarted()).andReturn();
         mvc.perform(asyncDispatch(thumbnail)).andExpect(status().isOk())
             .andExpect(header().string("Cache-Control", "private, max-age=300"))
@@ -163,7 +165,7 @@ class CloudOperationsTest {
 
     @Test
     void rejectsIncompleteTransferRequestsWithTheExistingError() throws Exception {
-        mvc.perform(post("/api/transfers").session(session(user())).with(csrf()).contentType("application/json")
+        mvc.perform(post("/api/transfers").header("Authorization", bearer(user())).contentType("application/json")
                 .content("{}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
@@ -204,18 +206,16 @@ class CloudOperationsTest {
         org.mockito.Mockito.doNothing().when(google).trash("source-access", "source-file");
 
         String route = "/api/transfers/{retryId}/retry-source";
-        mvc.perform(post(route, id).with(csrf()).session(session(user()))).andExpect(status().isNotFound());
-        var session = session(owner);
-        mvc.perform(post(route, id).with(csrf()).session(session))
+        mvc.perform(post(route, id).header("Authorization", bearer(user()))).andExpect(status().isNotFound());
+        var bearer = bearer(owner);
+        mvc.perform(post(route, id).header("Authorization", bearer))
             .andExpect(status().isOk()).andExpect(jsonPath("$.moved").value(true));
-        mvc.perform(post(route, id).with(csrf()).session(session)).andExpect(status().isOk());
+        mvc.perform(post(route, id).header("Authorization", bearer)).andExpect(status().isOk());
         verify(google).trash("source-access", "source-file");
     }
 
-    private MockHttpSession session(User user) {
-        var session = new MockHttpSession();
-        session.setAttribute(SessionIdentity.SESSION_USER, user.getId().toString());
-        return session;
+    private String bearer(User user) {
+        return "Bearer " + jwt.issue(user.getId()).getTokenValue();
     }
 
     private User user() {

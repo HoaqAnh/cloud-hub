@@ -2,9 +2,9 @@ package com.cloudhub.cloud.oauth.web;
 
 import com.cloudhub.cloud.oauth.application.OAuthService;
 import com.cloudhub.provider.ProviderType;
-import com.cloudhub.security.SessionIdentity;
+import com.cloudhub.security.ApiIdentity;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import java.security.Principal;
 import java.io.IOException;
 import java.util.Locale;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,14 +23,14 @@ public class OAuthController {
     }
 
     @GetMapping("/{provider:google|dropbox|onedrive}/start")
-    public void start(@PathVariable String provider, HttpSession session, HttpServletResponse response) throws IOException {
-        response.sendRedirect(oauth.start(SessionIdentity.userId(session), providerType(provider)).toString());
+    public void start(@PathVariable String provider, Principal principal, HttpServletResponse response) throws IOException {
+        response.sendRedirect(oauth.start(ApiIdentity.userId(principal), providerType(provider)).toString());
     }
 
     @GetMapping("/{provider:google|dropbox|onedrive}/callback")
     public void callback(@PathVariable String provider, @RequestParam String code, @RequestParam String state,
-                         HttpSession session, HttpServletResponse response) throws IOException {
-        oauth.complete(SessionIdentity.userId(session), providerType(provider), code, state);
+                         Principal principal, HttpServletResponse response) throws IOException {
+        oauth.complete(ApiIdentity.userId(principal), providerType(provider), code, state);
         response.sendRedirect("http://localhost:5173/dashboard");
     }
 
