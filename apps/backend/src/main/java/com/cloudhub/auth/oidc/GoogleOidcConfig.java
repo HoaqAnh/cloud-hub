@@ -54,6 +54,9 @@ public class GoogleOidcConfig {
                                         @Value("${server.servlet.session.cookie.secure}") boolean secureCookies)
         throws Exception {
         validateSettings(clientId, clientSecret, callback, secureCookies);
+        // The servlet host can be the loopback address used by the frontend proxy.
+        var successRedirect = callback.resolve("/login?oidc=success");
+        var failureRedirect = callback.resolve("/login?oidc=failed");
         var registration = CommonOAuth2Provider.GOOGLE.getBuilder("google")
             .clientId(clientId).clientSecret(clientSecret).issuerUri(ISSUER)
             .scope("openid", "email").redirectUri(callback.toASCIIString()).build();
@@ -84,10 +87,11 @@ public class GoogleOidcConfig {
                         response.sendRedirect(extension.complete(userId, target));
                     } else {
                         completion.complete(userId, request, response);
+                        response.sendRedirect(successRedirect.toASCIIString());
                     }
                 })
                 .failureHandler((request, response, failure) ->
-                    fail(request, response)));
+                    fail(request, response, failureRedirect)));
         return http.build();
     }
 
@@ -135,12 +139,12 @@ public class GoogleOidcConfig {
         };
     }
 
-    private static void fail(HttpServletRequest request, HttpServletResponse response)
+    private static void fail(HttpServletRequest request, HttpServletResponse response, URI failureRedirect)
         throws IOException {
         if (request.getAttribute(ExtensionAuthService.TARGET_ATTRIBUTE) instanceof Target) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         } else {
-            response.sendRedirect("/login?oidc=failed");
+            response.sendRedirect(failureRedirect.toASCIIString());
         }
     }
 

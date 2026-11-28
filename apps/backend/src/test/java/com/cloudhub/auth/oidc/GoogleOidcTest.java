@@ -71,6 +71,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class GoogleOidcTest {
+    private static final String FRONTEND = "http://localhost:5173";
+    private static final String BACKEND_CALLBACK = "http://127.0.0.1:8080" + GoogleOidcConfig.CALLBACK;
+    private static final String LOGIN_SUCCESS = FRONTEND + "/login?oidc=success";
+    private static final String LOGIN_FAILURE = FRONTEND + "/login?oidc=failed";
+
     @Autowired MockMvc mvc;
     @Autowired OidcIdentityRepository identities;
     @Autowired UserRepository users;
@@ -98,19 +103,19 @@ class GoogleOidcTest {
         assertThat(query.getFirst("nonce")).isNotBlank();
         assertThat(query.getFirst("state")).isNotBlank();
         assertThat(query.getFirst("redirect_uri")).isEqualTo(
-            "http://localhost:5173/api/auth/oidc/google/callback");
+            FRONTEND + GoogleOidcConfig.CALLBACK);
         var session = (MockHttpSession) start.getRequest().getSession(false);
 
-        mvc.perform(get(GoogleOidcConfig.CALLBACK).session(session)
+        mvc.perform(get(BACKEND_CALLBACK).session(session)
                 .param("error", "access_denied").param("state", "wrong"))
-            .andExpect(redirectedUrl("/login?oidc=failed"));
+            .andExpect(redirectedUrl(LOGIN_FAILURE));
     }
 
     @Test
     void rejectsInvalidIdTokensWithoutCreatingUsersOrIssuingACookie() throws Exception {
         long originalUsers = users.count();
         for (String code : new String[] { "wrong-nonce", "wrong-signature", "wrong-issuer" }) {
-            var response = googleCallback(code, "/login?oidc=failed");
+            var response = googleCallback(code, LOGIN_FAILURE);
             assertThat(response.getCookie("__Host-cloudhub-session")).isNull();
         }
         assertThat(users.count()).isEqualTo(originalUsers);
@@ -123,8 +128,8 @@ class GoogleOidcTest {
         long originalUsers = users.count();
         long originalIdentities = identities.count();
 
-        UUID firstUser = sessionUser(googleCallback("new-subject", "/login?oidc=success"));
-        UUID returningUser = sessionUser(googleCallback("new-subject", "/login?oidc=success"));
+        UUID firstUser = sessionUser(googleCallback("new-subject", LOGIN_SUCCESS));
+        UUID returningUser = sessionUser(googleCallback("new-subject", LOGIN_SUCCESS));
 
         assertThat(firstUser).isNotEqualTo(oldUser.getId()).isEqualTo(returningUser);
         assertThat(users.count()).isEqualTo(originalUsers + 1);
@@ -137,8 +142,8 @@ class GoogleOidcTest {
         long originalUsers = users.count();
         long originalIdentities = identities.count();
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> sessionUser(googleCallback("parallel-subject", "/login?oidc=success")));
-            var second = executor.submit(() -> sessionUser(googleCallback("parallel-subject", "/login?oidc=success")));
+            var first = executor.submit(() -> sessionUser(googleCallback("parallel-subject", LOGIN_SUCCESS)));
+            var second = executor.submit(() -> sessionUser(googleCallback("parallel-subject", LOGIN_SUCCESS)));
             assertThat(first.get(15, TimeUnit.SECONDS)).isEqualTo(second.get(15, TimeUnit.SECONDS));
         }
         assertThat(users.count()).isEqualTo(originalUsers + 1);
@@ -158,7 +163,7 @@ class GoogleOidcTest {
         identities.save(new OidcIdentity(
             new OidcIdentity.Key(GoogleOidcConfig.ISSUER, "approved-google-subject"), admin.getId()));
         var existingAccount = accounts.save(new CloudAccount(admin, ProviderType.GOOGLE, UUID.randomUUID().toString()));
-        var response = googleCallback("valid-code", "/login?oidc=success");
+        var response = googleCallback("valid-code", LOGIN_SUCCESS);
         Cookie session = response.getCookie("__Host-cloudhub-session");
         assertThat(session).isNotNull();
         assertThat(session.isHttpOnly()).isTrue();
@@ -233,7 +238,7 @@ class GoogleOidcTest {
         var redirect = UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl()).build();
         String state = URLDecoder.decode(redirect.getQueryParams().getFirst("state"), StandardCharsets.UTF_8);
         var session = (MockHttpSession) start.getRequest().getSession(false);
-        return mvc.perform(get(GoogleOidcConfig.CALLBACK).session(session).param("state", state).param("code", code))
+        return mvc.perform(get(BACKEND_CALLBACK).session(session).param("state", state).param("code", code))
             .andExpect(redirectedUrl(expectedRedirect)).andReturn().getResponse();
     }
 
