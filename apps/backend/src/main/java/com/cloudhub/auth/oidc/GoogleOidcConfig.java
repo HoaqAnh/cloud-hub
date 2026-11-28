@@ -2,10 +2,8 @@ package com.cloudhub.auth.oidc;
 
 import com.cloudhub.auth.extension.ExtensionAuthService;
 import com.cloudhub.auth.extension.ExtensionAuthService.Target;
-import com.cloudhub.auth.persistence.OidcIdentity;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import com.cloudhub.auth.persistence.OidcIdentityRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -22,6 +20,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
@@ -47,7 +46,7 @@ public class GoogleOidcConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain googleOidcChain(HttpSecurity http, OidcIdentityRepository identities,
+    SecurityFilterChain googleOidcChain(HttpSecurity http, GoogleAccountRegistration registrationService,
                                         GoogleLoginCompletion completion, ExtensionAuthService extension,
                                         @Value("${cloudhub.oidc.client-id}") String clientId,
                                         @Value("${cloudhub.oidc.client-secret}") String clientSecret,
@@ -57,10 +56,12 @@ public class GoogleOidcConfig {
         validateSettings(clientId, clientSecret, callback, secureCookies);
         var registration = CommonOAuth2Provider.GOOGLE.getBuilder("google")
             .clientId(clientId).clientSecret(clientSecret).issuerUri(ISSUER)
-            .scope("openid").redirectUri(callback.toASCIIString()).build();
+            .scope("openid", "email").redirectUri(callback.toASCIIString()).build();
         var clients = new InMemoryClientRegistrationRepository(registration);
         var resolver = new DefaultOAuth2AuthorizationRequestResolver(clients, BASE);
         resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+        var oidcUsers = new OidcUserService();
+        oidcUsers.setRetrieveUserInfo(request -> false);
 
         http.securityMatcher(START, CALLBACK, ExtensionAuthService.START)
             .headers(headers -> headers.referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
@@ -72,24 +73,21 @@ public class GoogleOidcConfig {
             .oauth2Login(login -> login
                 .clientRegistrationRepository(clients)
                 .authorizedClientRepository(new DiscardingAuthorizedClients())
+                .userInfoEndpoint(endpoint -> endpoint.oidcUserService(oidcUsers))
                 .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(extensionResolver(resolver))
                     .authorizationRequestRepository(new OidcLoginRequestRepository(Clock.systemUTC())))
                 .redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK))
                 .successHandler((request, response, authentication) -> {
                     var token = ((OidcUser) authentication.getPrincipal()).getIdToken();
-                    var identity = identities.findById(new OidcIdentity.Key(ISSUER, token.getSubject()));
-                    if (identity.isEmpty()) {
-                        fail(request, response, HttpServletResponse.SC_FORBIDDEN, "denied");
-                        return;
-                    }
+                    var userId = registrationService.findOrCreate(ISSUER, token.getSubject());
                     if (request.getAttribute(ExtensionAuthService.TARGET_ATTRIBUTE) instanceof Target target) {
-                        response.sendRedirect(extension.complete(identity.get().getUserId(), target));
+                        response.sendRedirect(extension.complete(userId, target));
                     } else {
-                        completion.complete(identity.get().getUserId(), request, response);
+                        completion.complete(userId, request, response);
                     }
                 })
                 .failureHandler((request, response, failure) ->
-                    fail(request, response, HttpServletResponse.SC_BAD_REQUEST, "failed")));
+                    fail(request, response)));
         return http.build();
     }
 
@@ -137,12 +135,12 @@ public class GoogleOidcConfig {
         };
     }
 
-    private static void fail(HttpServletRequest request, HttpServletResponse response, int status, String result)
+    private static void fail(HttpServletRequest request, HttpServletResponse response)
         throws IOException {
         if (request.getAttribute(ExtensionAuthService.TARGET_ATTRIBUTE) instanceof Target) {
-            response.setStatus(status);
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         } else {
-            response.sendRedirect("/login?oidc=" + result);
+            response.sendRedirect("/login?oidc=failed");
         }
     }
 

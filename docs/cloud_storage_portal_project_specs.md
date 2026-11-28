@@ -29,7 +29,7 @@
 | Lưu file hoặc index?      | **Không**                                       | Giữ nhỏ, tránh đồng bộ                                                                          |
 | Token ở đâu?              | Chỉ ở backend, mã hóa trong DB                  | Frontend không nhận token của provider                                                          |
 | Giao tiếp với frontend    | REST + OpenAPI                                  | Sinh client TypeScript                                                                          |
-| Xác thực portal           | Một người dùng local, session cookie `HttpOnly` | Đơn giản, an toàn khi cùng origin qua proxy dev                                                 |
+| Xác thực portal           | Google OIDC, bearer JWT ngắn hạn, cookie refresh `HttpOnly` | Ánh xạ về UUID CloudHub duy nhất qua cùng origin                                                 |
 
 ## 2. Provider Abstraction
 
@@ -166,7 +166,7 @@ GET    /api/search?q=&providers=&type=            (fan-out, kết quả nhóm th
 
 **Xác thực & phiên của portal**
 
-- [ ] Băm mật khẩu bằng Argon2id hoặc bcrypt; không lưu mật khẩu thô.
+- Xác minh Google OIDC, tạo tài khoản cho danh tính mới đã xác minh và giữ khóa phiên dưới dạng bản băm.
 - [ ] Cookie `HttpOnly`, `SameSite=Lax/Strict`; CSRF protection cho các request thay đổi dữ liệu.
 - [ ] Giới hạn số lần đăng nhập sai (rate limit đơn giản).
 - [ ] Backend **chỉ bind `localhost`** (không mở ra mạng LAN) trừ khi chủ động thay đổi.
@@ -271,7 +271,7 @@ GET    /api/search?q=&providers=&type=            (fan-out, kết quả nhóm th
 2. Upload file lớn: giới hạn kích thước mục tiêu cho MVP là bao nhiêu (đề xuất ≥ 100 MB)?
 3. Có cần hiển thị thumbnail trong grid view ngay từ MVP, hay dùng icon theo loại file?
 4. Xử lý trùng tên khi upload: ghi đè, đổi tên tự động, hay hỏi người dùng?
-5. Dùng session cookie hay JWT cho xác thực portal?
+5. Portal dùng JWT ngắn hạn cho API và cookie HttpOnly để làm mới phiên web.
 6. Có muốn đưa "chuyển file giữa các cloud" lên ngay sau Sprint 6 không?
 
 ## 11. Thuật ngữ & tham khảo hữu ích

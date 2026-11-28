@@ -6,7 +6,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -61,7 +60,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {
-    "cloudhub.admin.username=admin", "cloudhub.admin.password=test-admin-password",
     "google.client-id=test-google", "google.client-secret=test-google-secret",
     "dropbox.client-id=test-dropbox",
     "onedrive.client-id=test-onedrive", "onedrive.client-secret=test-onedrive-secret"
@@ -85,19 +83,20 @@ class CloudOperationsTest {
     @MockitoSpyBean OneDriveProvider onedrive;
 
     @Test
-    void protectsPrivateRoutesAndRequiresCsrfForLogin() throws Exception {
+    void requiresBearerOnPrivateRoutesAndDisablesPasswordLogin() throws Exception {
+        User oldAdmin = user();
+        var legacySession = new MockHttpSession();
+        legacySession.setAttribute("CLOUDHUB_USER", oldAdmin.getId().toString());
         mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/accounts").session(legacySession)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").session(legacySession)).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/oauth/google/start")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType("application/json")
-            .content("{\"username\":\"admin\",\"password\":\"test-admin-password\"}"))
-            .andExpect(status().isForbidden());
-        var login = mvc.perform(post("/api/auth/login").with(csrf()).contentType("application/json")
-            .content("{\"username\":\"admin\",\"password\":\"test-admin-password\"}"))
-            .andExpect(status().isOk()).andReturn();
-        var session = (MockHttpSession) login.getRequest().getSession(false);
-        mvc.perform(get("/api/accounts").session(session)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/accounts").header("Authorization", bearer(user()))).andExpect(status().isOk());
-        mvc.perform(post("/api/auth/logout").session(session).with(csrf())).andExpect(status().isOk());
+                .content("{\"username\":\"admin\",\"password\":\"obsolete\"}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").header("Authorization", bearer(oldAdmin)))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts").header("Authorization", bearer(oldAdmin))).andExpect(status().isOk());
     }
 
     @ParameterizedTest

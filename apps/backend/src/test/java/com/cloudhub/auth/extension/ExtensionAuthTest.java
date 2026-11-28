@@ -6,12 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cloudhub.auth.persistence.User;
 import com.cloudhub.auth.persistence.UserRepository;
 import com.cloudhub.security.AuthSecrets;
 import com.cloudhub.security.JwtTokens;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,7 +65,7 @@ class ExtensionAuthTest {
 
     @Test
     void exchangesOnlyOnceWithTheMatchingVerifierAndRevokesTheExtensionSession() throws Exception {
-        var admin = users.findByUsername("admin").orElseThrow();
+        var admin = users.save(new User(UUID.randomUUID(), "extension-owner", "{disabled}"));
         String verifier = AuthSecrets.randomToken();
         var target = extension.target(CALLBACK, AuthSecrets.sha256(verifier), "S256");
         var redirect = UriComponentsBuilder.fromUriString(extension.complete(admin.getId(), target)).build();

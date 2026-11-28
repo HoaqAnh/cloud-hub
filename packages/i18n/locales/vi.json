@@ -49,7 +49,6 @@
   "signInDescription": "Đăng nhập vào không gian lưu trữ đám mây.",
   "signInWithGoogle": "Đăng nhập bằng Google",
   "googleSignInFailed": "Chưa hoàn tất đăng nhập Google. Hãy thử lại.",
-  "googleSignInDenied": "Tài khoản Google này chưa được cấp quyền truy cập CloudHub.",
   "googleSignInUnavailable": "Đăng nhập Google hiện chưa khả dụng.",
   "googleSignInSessionExpired": "Không thể khôi phục phiên. Hãy đăng nhập lại.",
   "dashboard": "Tổng quan",

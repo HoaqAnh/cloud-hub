@@ -34,6 +34,4 @@ public class User {
 
     public UUID getId() { return id; }
     public String getUsername() { return username; }
-    public String getPasswordHash() { return passwordHash; }
-    public void changePasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 }

@@ -49,7 +49,6 @@
   "signInDescription": "Sign in to your cloud workspace.",
   "signInWithGoogle": "Sign in with Google",
   "googleSignInFailed": "Google sign-in could not be completed. Try again.",
-  "googleSignInDenied": "This Google account has not been approved for CloudHub.",
   "googleSignInUnavailable": "Google sign-in is currently unavailable.",
   "googleSignInSessionExpired": "Your session could not be restored. Sign in again.",
   "dashboard": "Overview",

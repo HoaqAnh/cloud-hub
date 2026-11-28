@@ -65,7 +65,6 @@ export function AppRoot() {
     const oidcResult = pathname === '/login' ? new URLSearchParams(search).get('oidc') : null
     const errors = new Map([
       ['failed', locale.t('googleSignInFailed')],
-      ['denied', locale.t('googleSignInDenied')],
       ['unavailable', locale.t('googleSignInUnavailable')],
       ['success', locale.t('googleSignInSessionExpired')],
     ])

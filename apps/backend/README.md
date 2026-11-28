@@ -8,11 +8,14 @@ com/cloudhub/
 ├── auth/
 │   ├── web/
 │   ├── application/
+│   ├── oidc/
+│   ├── session/
+│   ├── extension/
 │   └── persistence/
 ├── cloud/
 │   ├── account/{web,application,persistence}/
 │   ├── oauth/{web,application,persistence}/
-│   ├── files/{web,application}/
+│   ├── files/{web,application,persistence}/
 │   ├── search/{web,application}/
 │   └── transfer/{web,application,persistence}/
 ├── provider/
@@ -27,11 +30,11 @@ com/cloudhub/
 
 ## Dependency rules
 
-- Feature `web` packages bind HTTP parameters and DTOs, read the session identity, call application services, and adapt the results to HTTP. Streaming headers and response bodies also belong here. The shared `web` package handles health, API errors, request logs, and shared HTTP response types.
+- Feature `web` packages bind HTTP parameters and DTOs, read the verified JWT subject, call application services, and adapt the results to HTTP. Streaming headers and response bodies also belong here. The shared `web` package handles health, API errors, request logs, and shared HTTP response types.
 - Application services coordinate operations and own transaction boundaries. Files, search, and transfers use the account application layer to check ownership and obtain access tokens. OAuth delegates account linking to the same layer. Application services can be tested directly with fake repositories or cloud providers.
-- JPA entities and repositories live in the feature that owns their tables. Auth owns users, accounts own connected accounts and their tokens, OAuth owns state, and transfers own pending moves. PostgreSQL migrations live in `src/main/resources/db/migration`.
+- JPA entities and repositories live in the feature that owns their tables. Auth owns users, OIDC identities and refresh sessions. The cloud features own connected accounts, OAuth state, file grants and pending moves. PostgreSQL migrations live in `src/main/resources/db/migration`.
 - The `provider` package defines the common cloud contract and value types. Application services resolve a `CloudProvider` from `ProviderRegistry` using `ProviderType`. Each adapter owns its provider-specific HTTP requests, responses, and API behavior.
-- `security` owns the Spring Security filter chain, session identity, and token encryption. Keep servlet and MVC types at the HTTP boundary.
+- `security` owns the Spring Security filter chain, JWT validation, browser binding cookies, and token encryption. Keep servlet and MVC types at the HTTP boundary.
 
 OAuth consumes state in its own transaction before exchanging a code, then persists the account in a separate transaction. Access-token refresh uses short read and write transactions around the provider call. A move retry locks the pending move until the source step completes so duplicate retries do not replay a completed move.
 

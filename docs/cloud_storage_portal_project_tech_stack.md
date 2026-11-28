@@ -58,7 +58,7 @@ cloud-storage-portal/
 | -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Ngôn ngữ       | Java LTS mới nhất                                                           | Dùng record, sealed types cho model                          |
 | Framework      | Spring Boot (Web MVC)                                                       | Cân nhắc virtual threads cho I/O song song                   |
-| Bảo mật        | Spring Security                                                             | Login local một người dùng, session cookie hoặc JWT ngắn hạn |
+| Bảo mật        | Spring Security                                                             | Google OIDC, phiên làm mới và bearer JWT ngắn hạn |
 | OAuth provider | Tự viết `ProviderAdapter` + Spring `RestClient`/`WebClient`                 | Dùng SDK chính thức chỉ khi giúp ích rõ ràng                 |
 | Persistence    | Spring Data JPA + Hibernate                                                 | Chỉ lưu user, tài khoản cloud, token (mã hóa), cài đặt       |
 | Migration      | Flyway                                                                      | Migration versioned, chạy tự động khi khởi động              |
