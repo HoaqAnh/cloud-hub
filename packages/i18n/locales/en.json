@@ -9,6 +9,8 @@
   "storageDescription": "Storage available to this workspace",
   "connectProviderDescription": "Link another provider to your workspace.",
   "storageConnectCancelled": "The storage connection was cancelled.",
+  "filePopupBlocked": "Allow CloudHub to open a new tab for this file.",
+  "fileOpenFailed": "Could not open this file. Try again.",
   "authorizationNotice": "You will be redirected to your provider to authorize a secure connection.",
   "cloudTogether": "Your cloud, together",
   "cloudTogetherDescription": "One calm place to manage every connected drive.",

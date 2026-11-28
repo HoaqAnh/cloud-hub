@@ -36,6 +36,7 @@ import com.cloudhub.provider.onedrive.OneDriveProvider;
 import jakarta.servlet.http.Cookie;
 import java.util.Locale;
 import com.cloudhub.provider.TokenSet;
+import com.cloudhub.security.AuthSecrets;
 import com.cloudhub.security.JwtTokens;
 import com.cloudhub.security.TokenCipher;
 import java.io.ByteArrayInputStream;
@@ -119,7 +120,7 @@ class CloudOperationsTest {
             .when(adapter).getAccountInfo("access");
 
         mvc.perform(callback(provider, start.state())).andExpect(status().isBadRequest());
-        var foreignCookie = new Cookie(start.cookie().getName(), com.cloudhub.security.AuthSecrets.randomToken());
+        var foreignCookie = new Cookie(start.cookie().getName(), AuthSecrets.randomToken());
         mvc.perform(callback(provider, start.state()).cookie(foreignCookie)).andExpect(status().isBadRequest());
         var wrongProvider = provider == ProviderType.GOOGLE ? ProviderType.DROPBOX : ProviderType.GOOGLE;
         mvc.perform(callback(wrongProvider, start.state()).cookie(start.cookie())).andExpect(status().isBadRequest());
@@ -228,10 +229,62 @@ class CloudOperationsTest {
         var thumbnail = mvc.perform(get("/api/accounts/{id}/files/file/thumbnail", source.getId()).header("Authorization", bearer))
             .andExpect(request().asyncStarted()).andReturn();
         mvc.perform(asyncDispatch(thumbnail)).andExpect(status().isOk())
-            .andExpect(header().string("Cache-Control", "private, max-age=300"))
+            .andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(header().doesNotExist("Content-Length"))
             .andExpect(content().contentType("image/png")).andExpect(content().bytes(bytes));
     }
+
+    @Test
+    void streamsSingleUseFileGrantsOnlyForTheStartingBrowser() throws Exception {
+        User owner = user();
+        CloudAccount source = account(owner, "grant-access", null, Instant.now().plusSeconds(3600));
+        String issue = "/api/accounts/{account}/files/file/stream";
+        mvc.perform(post(issue, source.getId())).andExpect(status().isUnauthorized());
+        mvc.perform(post(issue, source.getId()).header("Authorization", bearer(user()))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts/{account}/files/file/thumbnail", source.getId())
+                .header("Authorization", bearer(user())))
+            .andExpect(status().isBadRequest());
+
+        var grant = issueStream(owner, source, true);
+        assertThat(grant.url()).matches("/api/file-streams/[A-Za-z0-9_-]{43}");
+        assertThat(grant.cookie().isHttpOnly()).isTrue();
+        mvc.perform(get(grant.url())).andExpect(status().isGone());
+        mvc.perform(get(grant.url()).cookie(new Cookie(grant.cookie().getName(), AuthSecrets.randomToken())))
+            .andExpect(status().isGone());
+        byte[] bytes = "%PDF-1.5".getBytes(StandardCharsets.UTF_8);
+        doReturn(new DownloadStream(new ByteArrayInputStream(bytes), bytes.length, "application/pdf", "report.pdf"))
+            .when(google).download("grant-access", "file");
+
+        var stream = mvc.perform(get(grant.url()).cookie(grant.cookie()))
+            .andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(stream)).andExpect(status().isOk())
+            .andExpect(header().string("Content-Disposition", "inline; filename*=UTF-8''report.pdf"))
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(content().bytes(bytes));
+        mvc.perform(get(grant.url()).cookie(grant.cookie())).andExpect(status().isGone());
+        verify(google).download("grant-access", "file");
+    }
+
+    @Test
+    void rejectsAnExpiredFileGrantBeforeRequestingProviderContent() throws Exception {
+        User owner = user();
+        CloudAccount source = account(owner, "expiry-access", null, Instant.now().plusSeconds(3600));
+        var grant = issueStream(owner, source, false);
+        String reference = grant.url().substring(grant.url().lastIndexOf('/') + 1);
+        jdbc.update("update file_stream_grants set expires_at = CURRENT_TIMESTAMP where reference = ?", reference);
+        mvc.perform(get(grant.url()).cookie(grant.cookie())).andExpect(status().isGone());
+        verify(google, times(0)).download("expiry-access", "file");
+    }
+
+    private StreamStart issueStream(User owner, CloudAccount account, boolean inline) throws Exception {
+        var response = mvc.perform(post("/api/accounts/{account}/files/file/stream", account.getId())
+                .param("inline", Boolean.toString(inline)).header("Authorization", bearer(owner)))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        return new StreamStart(json.readTree(response.getContentAsString()).get("url").asText(),
+            response.getCookies()[0]);
+    }
+
+    private record StreamStart(String url, Cookie cookie) {}
 
     @Test
     void rejectsIncompleteTransferRequestsWithTheExistingError() throws Exception {

@@ -59,12 +59,7 @@ public class CloudFileController {
         @RequestParam(defaultValue = "attachment") String disposition,
         Principal principal
     ) {
-        DownloadStream download = files.download(ApiIdentity.userId(principal), accountId, fileId);
-        String safeFilename = URLEncoder.encode(download.filename(), StandardCharsets.UTF_8).replace("+", "%20");
-        String contentDisposition = "inline".equals(disposition) ? "inline" : "attachment";
-        HttpHeaders headers = streamHeaders(download);
-        headers.set(HttpHeaders.CONTENT_DISPOSITION, contentDisposition + "; filename*=UTF-8''" + safeFilename);
-        return stream(download, headers);
+        return fileContent(files.download(ApiIdentity.userId(principal), accountId, fileId), "inline".equals(disposition));
     }
 
     @PostMapping("/files")
@@ -87,7 +82,6 @@ public class CloudFileController {
     ) {
         DownloadStream download = files.thumbnail(ApiIdentity.userId(principal), accountId, fileId);
         HttpHeaders headers = streamHeaders(download);
-        headers.setCacheControl("private, max-age=300");
         return stream(download, headers);
     }
 
@@ -114,10 +108,27 @@ public class CloudFileController {
         return Map.of("trashed", true);
     }
 
+    static ResponseEntity<StreamingResponseBody> fileContent(DownloadStream download, boolean inlineRequested) {
+        HttpHeaders headers = streamHeaders(download);
+        MediaType type = headers.getContentType();
+        boolean svg = type.getType().equals("image") && type.getSubtype().equals("svg+xml");
+        boolean canPreview = type.getType().equals("image") || MediaType.APPLICATION_PDF.includes(type)
+            || MediaType.TEXT_PLAIN.includes(type);
+        String disposition = inlineRequested && canPreview ? "inline" : "attachment";
+        if (svg) headers.set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'");
+        headers.set("Referrer-Policy", "no-referrer");
+
+        String filename = URLEncoder.encode(download.filename(), StandardCharsets.UTF_8).replace("+", "%20");
+        headers.set(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename*=UTF-8''" + filename);
+        return stream(download, headers);
+    }
+
     private static HttpHeaders streamHeaders(DownloadStream download) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(download.mimeType()));
         headers.set("X-Content-Type-Options", "nosniff");
+        headers.setCacheControl("no-store");
+        headers.set("X-Accel-Buffering", "no");
         if (download.size() >= 0) headers.setContentLength(download.size());
         return headers;
     }

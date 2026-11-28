@@ -43,6 +43,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/extension/exchange", "/api/auth/extension/refresh",
                     "/api/auth/extension/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/file-streams/{reference}").permitAll()
+                .requestMatchers("/api/file-streams/**").denyAll()
                 .requestMatchers("/api/**", "/actuator/**").hasAuthority(JwtTokens.AUTHORITY)
                 .anyRequest().denyAll())
             .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.decoder(tokens)))

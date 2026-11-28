@@ -1,5 +1,5 @@
 import { ApiError } from '@cloudhub/api-client'
-import { apiRequest, isBearerChallenge } from '../../../shared/api-client'
+import { apiFetch, apiRequest, isBearerChallenge } from '../../../shared/api-client'
 import { getAccessToken } from '../../auth/api/web-session'
 import type { FileItem, SearchGroup } from '@cloudhub/contracts'
 
@@ -118,9 +118,17 @@ export const explorerApi = {
     }
   },
 
-  contentUrl: (accountId: string, fileId: string, inline = false) =>
-    `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/content${inline ? '?disposition=inline' : ''}`,
+  startFileStream: (accountId: string, fileId: string, inline: boolean) =>
+    apiRequest<{ url: string }>(
+      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/stream?inline=${inline}`,
+      { method: 'POST', credentials: 'same-origin' },
+    ),
 
-  thumbnailUrl: (accountId: string, fileId: string) =>
-    `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/thumbnail`,
+  thumbnail: async (accountId: string, fileId: string, signal: AbortSignal) => {
+    const response = await apiFetch(
+      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/thumbnail`,
+      { cache: 'no-store', signal },
+    )
+    return response.blob()
+  },
 }
