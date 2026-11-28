@@ -56,6 +56,11 @@ public class DropboxProvider implements CloudProvider {
     }
 
     @Override
+    public URI redirectUri() {
+        return redirectUri;
+    }
+
+    @Override
     public URI buildAuthorizationUrl(String state, String codeChallenge) {
         requireConfigured();
         String scopes = "account_info.read files.metadata.read files.content.read files.content.write";

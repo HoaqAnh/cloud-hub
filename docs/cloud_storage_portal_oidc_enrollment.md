@@ -1,12 +1,21 @@
 # Thiết lập đăng nhập Google cho CloudHub
 
-Dùng OAuth client loại Web Application. Bật `CLOUDHUB_GOOGLE_LOGIN_ENABLED`, đặt client ID và client secret, rồi đăng ký chính xác URL ngoài trình duyệt tại `CLOUDHUB_GOOGLE_LOGIN_REDIRECT_URI`. Callback có đường dẫn `/api/auth/oidc/google/callback`. SPA và API dùng cùng origin. Dùng HTTPS và cookie Secure trên staging và production.
+Dùng OAuth client loại Web Application. Đặt `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` dùng chung cho đăng nhập và kết nối Drive, rồi bật `CLOUDHUB_GOOGLE_LOGIN_ENABLED`. Callback có đường dẫn `/api/auth/oidc/google/callback`. SPA và API dùng cùng origin. Dùng HTTPS và cookie Secure trên staging và production.
 
-Khi chạy Vite ở local, mở `http://localhost:5173` và đặt `CLOUDHUB_GOOGLE_LOGIN_REDIRECT_URI=http://localhost:5173/api/auth/oidc/google/callback` trong `.env`. Dùng đúng URL này trong **Authorized redirect URIs** của Google Cloud Console. Vite chuyển tiếp callback đến backend. Sau callback, CloudHub dùng origin đã cấu hình để đưa trình duyệt về frontend. Cookie phiên thuộc hostname mà trình duyệt dùng để gọi callback, vì vậy hãy dùng `localhost` nhất quán.
+Khi chạy Vite ở local, mở `http://localhost:5173` và dùng hai giá trị sau trong `.env`. Đăng ký cả hai URL trong **Authorized redirect URIs** của cùng OAuth client trên Google Cloud Console.
+
+```dotenv
+CLOUDHUB_GOOGLE_LOGIN_REDIRECT_URI=http://localhost:5173/api/auth/oidc/google/callback
+GOOGLE_REDIRECT_URI=http://localhost:5173/api/oauth/google/callback
+```
+
+Vite chuyển tiếp callback đến backend. Mỗi luồng dùng origin của callback tương ứng để đưa trình duyệt về frontend. Cookie được gắn với hostname của callback, nên hãy dùng `localhost` nhất quán.
+
+Nếu `.env` cũ có `CLOUDHUB_GOOGLE_LOGIN_CLIENT_ID` và `CLOUDHUB_GOOGLE_LOGIN_CLIENT_SECRET` trùng với cặp dùng chung, có thể xóa hai biến cũ. Môi trường có OAuth client đăng nhập riêng vẫn có thể đặt cả hai biến đó để ghi đè.
 
 Sau khi Google xác thực thành công, CloudHub tự tạo tài khoản ở lần đăng nhập đầu tiên. CloudHub dùng cặp `(issuer, subject)` đã xác minh để trả về cùng UUID ở các lần sau. Các ánh xạ đã có tiếp tục hoạt động. Một danh tính mới nhận tài khoản riêng với danh sách liên kết lưu trữ trống, kể cả khi email trùng với một tài khoản CloudHub khác.
 
-Luồng đăng nhập yêu cầu scope `openid email`. Luồng kết nối Google Drive dùng cấu hình và callback riêng. Có thể dùng chung OAuth client loại Web Application nếu đã đăng ký cả hai callback.
+Luồng đăng nhập yêu cầu scope `openid email`. Luồng kết nối Google Drive yêu cầu quyền Drive khi người dùng bấm kết nối.
 
 ## JWT CloudHub
 

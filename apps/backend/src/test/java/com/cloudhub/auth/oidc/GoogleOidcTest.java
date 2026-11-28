@@ -64,8 +64,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(properties = {
-    "cloudhub.oidc.enabled=true", "cloudhub.oidc.client-id=test-client",
-    "cloudhub.oidc.client-secret=simulated-google-signing-secret-for-tests"
+    "cloudhub.oidc.enabled=true",
+    "google.client-id=test-client", "google.client-secret=simulated-google-signing-secret-for-tests",
+    "cloudhub.oidc.client-id=", "cloudhub.oidc.client-secret="
 })
 @Import(GoogleOidcTest.SimulatedGoogle.class)
 @AutoConfigureMockMvc
@@ -96,6 +97,7 @@ class GoogleOidcTest {
         var query = redirect.getQueryParams();
         assertThat(redirect.getHost()).isEqualTo("accounts.google.com");
         assertThat(query.getFirst("response_type")).isEqualTo("code");
+        assertThat(query.getFirst("client_id")).isEqualTo("test-client");
         assertThat(URLDecoder.decode(query.getFirst("scope"), StandardCharsets.UTF_8).split(" "))
             .containsExactlyInAnyOrder("openid", "email");
         assertThat(query.getFirst("code_challenge_method")).isEqualTo("S256");

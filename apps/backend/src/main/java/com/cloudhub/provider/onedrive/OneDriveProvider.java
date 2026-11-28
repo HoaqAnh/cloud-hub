@@ -61,6 +61,11 @@ public class OneDriveProvider implements CloudProvider {
     }
 
     @Override
+    public URI redirectUri() {
+        return redirectUri;
+    }
+
+    @Override
     public URI buildAuthorizationUrl(String state, String codeChallenge) {
         requireConfigured();
         String scopes = "openid profile email offline_access User.Read Files.Read Files.ReadWrite";

@@ -62,7 +62,10 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
     "google.client-id=test-google", "google.client-secret=test-google-secret",
     "dropbox.client-id=test-dropbox",
-    "onedrive.client-id=test-onedrive", "onedrive.client-secret=test-onedrive-secret"
+    "onedrive.client-id=test-onedrive", "onedrive.client-secret=test-onedrive-secret",
+    "google.redirect-uri=https://google.cloudhub.test/api/oauth/google/callback",
+    "dropbox.redirect-uri=https://dropbox.cloudhub.test/api/oauth/dropbox/callback",
+    "onedrive.redirect-uri=https://onedrive.cloudhub.test/api/oauth/onedrive/callback"
 })
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
@@ -124,7 +127,8 @@ class CloudOperationsTest {
         var wrongProvider = provider == ProviderType.GOOGLE ? ProviderType.DROPBOX : ProviderType.GOOGLE;
         mvc.perform(callback(wrongProvider, start.state()).cookie(start.cookie())).andExpect(status().isBadRequest());
         mvc.perform(callback(provider, start.state()).cookie(start.cookie()))
-            .andExpect(status().isFound()).andExpect(header().string("Location", "/dashboard"));
+            .andExpect(status().isFound()).andExpect(header().string("Location",
+                "https://" + provider.name().toLowerCase(Locale.ROOT) + ".cloudhub.test/dashboard"));
         mvc.perform(callback(provider, start.state()).cookie(start.cookie())).andExpect(status().isBadRequest());
 
         var updated = accounts.findById(source.getId()).orElseThrow();
@@ -132,6 +136,17 @@ class CloudOperationsTest {
         assertThat(updated.getDisplayName()).isEqualTo("updated");
         assertThat(cipher.decrypt(updated.getRefreshTokenEnc())).isEqualTo("existing-refresh");
         verify(adapter).exchangeCode("fake-code", verifier);
+    }
+
+    @Test
+    void returnsCancelledStorageCallbacksToTheFrontendOrigin() throws Exception {
+        var start = startConnection(user(), ProviderType.GOOGLE);
+        mvc.perform(get("http://127.0.0.1:8080/api/oauth/google/callback")
+                .cookie(start.cookie()).param("state", start.state()).param("error", "access_denied"))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://google.cloudhub.test/dashboard?oauth=cancelled"));
+        mvc.perform(callback(ProviderType.GOOGLE, start.state()).cookie(start.cookie()))
+            .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -168,7 +183,7 @@ class CloudOperationsTest {
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder callback(
         ProviderType provider, String state) {
-        return get("/api/oauth/{provider}/callback", provider.name().toLowerCase(Locale.ROOT))
+        return get("http://127.0.0.1:8080/api/oauth/{provider}/callback", provider.name().toLowerCase(Locale.ROOT))
             .param("code", "fake-code").param("state", state);
     }
 

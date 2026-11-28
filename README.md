@@ -11,7 +11,7 @@ CloudHub is a local multi-cloud file portal. Explorer supports copying and movin
 
 ## Start locally
 
-Create `.env` from `.env.example`. Set and retain `CLOUDHUB_TOKEN_KEY` to decrypt connected storage tokens. For a new install, generate this secret with `openssl rand -hex 32`. To sign in, configure a Google web OAuth client for OIDC, set `CLOUDHUB_GOOGLE_LOGIN_ENABLED=true`, and generate a separate signing key with `openssl rand -base64 32` for `CLOUDHUB_JWT_KEY`. Register the configured Google callback for the frontend origin. Open the frontend and sign in with Google. CloudHub creates an account on first sign-in and uses the same account on later sign-ins. See the [Google sign-in setup](docs/cloud_storage_portal_oidc_enrollment.md). The backend and PostgreSQL bind to loopback.
+Create `.env` from `.env.example`. Set and retain `CLOUDHUB_TOKEN_KEY` to decrypt connected storage tokens. For a new install, generate this secret with `openssl rand -hex 32`. To sign in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google web OAuth client, set `CLOUDHUB_GOOGLE_LOGIN_ENABLED=true`, and generate a separate signing key with `openssl rand -base64 32` for `CLOUDHUB_JWT_KEY`. Register the configured Google callback for the frontend origin. Open the frontend and sign in with Google. CloudHub creates an account on first sign-in and uses the same account on later sign-ins. See the [Google sign-in setup](docs/cloud_storage_portal_oidc_enrollment.md). The backend and PostgreSQL bind to loopback.
 
 PowerShell:
 
@@ -25,7 +25,7 @@ Linux, macOS, or Bash:
 cp .env.example .env
 ```
 
-The dev scripts load `.env` into the backend process. If `.env` is absent, they use `.env.example`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google Drive OAuth, `DROPBOX_CLIENT_ID` and `DROPBOX_CLIENT_SECRET` for Dropbox OAuth, or `ONEDRIVE_CLIENT_ID` and `ONEDRIVE_CLIENT_SECRET` for Microsoft personal-account OneDrive OAuth. Register the matching frontend-origin callback in each provider app; keep secrets out of frontend variables.
+The dev scripts load `.env` into the backend process. If `.env` is absent, they use `.env.example`. Google Drive and Google sign-in share the Google OAuth credentials by default. Each uses its own callback. Set `DROPBOX_CLIENT_ID` and `DROPBOX_CLIENT_SECRET` for Dropbox OAuth and `ONEDRIVE_CLIENT_ID` and `ONEDRIVE_CLIENT_SECRET` for Microsoft personal-account OneDrive OAuth. Register the matching frontend-origin callback in each provider app; keep secrets out of frontend variables.
 
 PowerShell:
 

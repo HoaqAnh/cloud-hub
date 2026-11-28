@@ -48,11 +48,16 @@ public class GoogleOidcConfig {
     @Order(1)
     SecurityFilterChain googleOidcChain(HttpSecurity http, GoogleAccountRegistration registrationService,
                                         GoogleLoginCompletion completion, ExtensionAuthService extension,
-                                        @Value("${cloudhub.oidc.client-id}") String clientId,
-                                        @Value("${cloudhub.oidc.client-secret}") String clientSecret,
+                                        @Value("${google.client-id}") String sharedClientId,
+                                        @Value("${google.client-secret}") String sharedClientSecret,
+                                        @Value("${cloudhub.oidc.client-id}") String oidcClientId,
+                                        @Value("${cloudhub.oidc.client-secret}") String oidcClientSecret,
                                         @Value("${cloudhub.oidc.redirect-uri}") URI callback,
                                         @Value("${server.servlet.session.cookie.secure}") boolean secureCookies)
         throws Exception {
+        boolean useSharedClient = oidcClientId.isBlank() && oidcClientSecret.isBlank();
+        String clientId = useSharedClient ? sharedClientId : oidcClientId;
+        String clientSecret = useSharedClient ? sharedClientSecret : oidcClientSecret;
         validateSettings(clientId, clientSecret, callback, secureCookies);
         // The servlet host can be the loopback address used by the frontend proxy.
         var successRedirect = callback.resolve("/login?oidc=success");

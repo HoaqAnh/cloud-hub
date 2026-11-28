@@ -47,9 +47,10 @@ public class OAuthController {
         if (!AuthSecrets.isToken(state)) throw invalidState();
         String proof = cookies.read(request, COOKIE_PURPOSE, state);
         if (proof == null) throw invalidState();
-        boolean completed = oauth.complete(providerType(provider), error == null ? code : null, state, proof);
+        var completion = oauth.complete(providerType(provider), error == null ? code : null, state, proof);
         cookies.clear(response, COOKIE_PURPOSE, state);
-        response.sendRedirect(completed ? "/dashboard" : "/dashboard?oauth=cancelled");
+        String path = completion.linked() ? "/dashboard" : "/dashboard?oauth=cancelled";
+        response.sendRedirect(completion.callbackUri().resolve(path).toASCIIString());
     }
 
     private static IllegalArgumentException invalidState() {

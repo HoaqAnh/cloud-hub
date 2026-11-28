@@ -8,6 +8,7 @@ public interface CloudProvider {
     Capabilities capabilities();
     String createCodeVerifier();
     String createCodeChallenge(String verifier);
+    URI redirectUri();
     URI buildAuthorizationUrl(String state, String codeChallenge);
     TokenSet exchangeCode(String code, String codeVerifier);
     TokenSet refresh(String refreshToken);

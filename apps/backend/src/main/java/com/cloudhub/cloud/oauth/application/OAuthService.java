@@ -45,15 +45,16 @@ public class OAuthService {
         return new Start(url, state);
     }
 
-    public boolean complete(ProviderType provider, String code, String state, String browserProof) {
+    public Completion complete(ProviderType provider, String code, String state, String browserProof) {
         var connection = oauthStates.consume(state, provider, AuthSecrets.sha256(browserProof));
-        if (code == null || code.isBlank()) return false;
-        var user = auth.requireUser(connection.userId());
         var adapter = providers.get(provider);
+        if (code == null || code.isBlank()) return new Completion(adapter.redirectUri(), false);
+        var user = auth.requireUser(connection.userId());
         var tokens = adapter.exchangeCode(code, connection.verifier());
         accounts.link(user, provider, adapter.getAccountInfo(tokens.accessToken()), tokens);
-        return true;
+        return new Completion(adapter.redirectUri(), true);
     }
 
     public record Start(URI authorizationUrl, String state) {}
+    public record Completion(URI callbackUri, boolean linked) {}
 }
