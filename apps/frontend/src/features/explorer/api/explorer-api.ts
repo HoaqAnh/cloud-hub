@@ -1,4 +1,6 @@
-import { ApiError, apiRequest, getCsrfToken } from '@cloudhub/api-client'
+import { ApiError } from '@cloudhub/api-client'
+import { apiRequest, isBearerChallenge } from '../../../shared/api-client'
+import { getAccessToken } from '../../auth/api/web-session'
 import type { FileItem, SearchGroup } from '@cloudhub/contracts'
 
 export interface FilePage {
@@ -71,15 +73,13 @@ export const explorerApi = {
     file: File,
     onProgress: (progress: number) => void,
   ) => {
-    const csrf = await getCsrfToken()
-    return new Promise<void>((resolve, reject) => {
+    const send = (token: string) => new Promise<string | undefined>((resolve, reject) => {
       const formData = new FormData()
       formData.append('file', file)
       const query = folderId ? `?parentId=${encodeURIComponent(folderId)}` : ''
       const request = new XMLHttpRequest()
       request.open('POST', `/api/accounts/${accountId}/files${query}`)
-      request.withCredentials = true
-      request.setRequestHeader(csrf.headerName, csrf.token)
+      request.setRequestHeader('Authorization', `Bearer ${token}`)
       request.upload.onprogress = (event) => {
         if (event.lengthComputable) {
           onProgress(Math.round((event.loaded / event.total) * 100))
@@ -87,7 +87,11 @@ export const explorerApi = {
       }
       request.onload = () => {
         if (request.status >= 200 && request.status < 300) {
-          resolve()
+          resolve(undefined)
+          return
+        }
+        if (isBearerChallenge(request.status, request.getResponseHeader('WWW-Authenticate'))) {
+          resolve(token)
           return
         }
 
@@ -107,6 +111,11 @@ export const explorerApi = {
       request.onerror = () => reject(new Error('Network error while uploading'))
       request.send(formData)
     })
+    const rejected = await send(await getAccessToken())
+    if (rejected) {
+      const expiredAgain = await send(await getAccessToken(rejected))
+      if (expiredAgain) throw new ApiError('Upload authorization expired', 401)
+    }
   },
 
   contentUrl: (accountId: string, fileId: string, inline = false) =>

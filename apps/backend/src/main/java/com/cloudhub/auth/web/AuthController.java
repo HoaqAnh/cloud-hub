@@ -6,6 +6,7 @@ import com.cloudhub.auth.session.AuthSessionService.ClientType;
 import com.cloudhub.auth.session.WebSessionCookie;
 import com.cloudhub.security.ApiIdentity;
 import java.security.Principal;
+import java.net.URI;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -45,6 +46,11 @@ public class AuthController {
         session.setAttribute(AuthController.LEGACY_SESSION_USER, user.id().toString());
         session.setMaxInactiveInterval(24 * 60 * 60);
         return Map.of("authenticated", true, "username", user.username());
+    }
+
+    @GetMapping("/oidc/google")
+    public ResponseEntity<Void> googleSignInUnavailable() {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/login?oidc=unavailable")).build();
     }
 
     @GetMapping("/csrf")

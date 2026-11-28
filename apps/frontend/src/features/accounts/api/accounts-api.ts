@@ -1,4 +1,4 @@
-import { apiRequest } from '@cloudhub/api-client'
+import { apiRequest } from '../../../shared/api-client'
 import type { Account, StorageQuota } from '@cloudhub/contracts'
 
 export const accountsApi = {

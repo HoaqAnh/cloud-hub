@@ -47,6 +47,7 @@ export function AppRoot() {
   const locale = useLocale()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const search = useRouterState({ select: (state) => state.location.searchStr })
 
   useEffect(() => {
     if (auth.user?.authenticated && pathname === '/login') {
@@ -61,15 +62,14 @@ export function AppRoot() {
     return <AuthErrorPage error={auth.error} onRetry={() => void auth.retry()} t={locale.t} />
   }
   if (!auth.user?.authenticated) {
-    return (
-      <LoginPage
-        locale={locale.locale}
-        t={locale.t}
-        error={auth.loginError}
-        isLoading={auth.isLoggingIn}
-        onLogin={(username, password) => auth.login({ username, password })}
-      />
-    )
+    const oidcResult = pathname === '/login' ? new URLSearchParams(search).get('oidc') : null
+    const errors = new Map([
+      ['failed', locale.t('googleSignInFailed')],
+      ['denied', locale.t('googleSignInDenied')],
+      ['unavailable', locale.t('googleSignInUnavailable')],
+      ['success', locale.t('googleSignInSessionExpired')],
+    ])
+    return <LoginPage t={locale.t} error={oidcResult ? errors.get(oidcResult) : undefined} />
   }
   if (pathname === '/login') return <LoadingPage label={locale.t('loadingCloudHub')} />
 

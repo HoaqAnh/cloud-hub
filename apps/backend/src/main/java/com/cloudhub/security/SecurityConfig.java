@@ -37,7 +37,7 @@ public class SecurityConfig {
                     path.matcher(HttpMethod.POST, "/api/auth/refresh"), path.matcher(HttpMethod.POST, "/api/auth/logout"))))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health", "/api/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health", "/api/auth/csrf", "/api/auth/oidc/google").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers("/api/**", "/actuator/**").hasAuthority(JwtTokens.AUTHORITY)
                 .anyRequest().denyAll())

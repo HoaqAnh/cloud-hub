@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { authApi } from '../api/auth-api'
+import { onSessionEnd } from '../api/web-session'
 
 export const authQueryKey = ['auth'] as const
 
@@ -12,25 +14,18 @@ export function useAuth() {
     refetchOnWindowFocus: false,
   })
 
-  const loginMutation = useMutation({
-    mutationFn: ({ username, password }: { username: string; password: string }) =>
-      authApi.login(username, password),
-    onSuccess: (user) => queryClient.setQueryData(authQueryKey, user),
-  })
+  useEffect(() => onSessionEnd(() => {
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authQueryKey[0] })
+    queryClient.setQueryData(authQueryKey, { authenticated: false })
+  }), [queryClient])
 
-  const logoutMutation = useMutation({
-    mutationFn: authApi.logout,
-    onSuccess: (user) => queryClient.setQueryData(authQueryKey, user),
-  })
+  const logoutMutation = useMutation({ mutationFn: authApi.logout })
 
   return {
     user: authQuery.data,
     isLoading: authQuery.isLoading,
     error: authQuery.error,
     retry: authQuery.refetch,
-    login: loginMutation.mutate,
-    loginError: loginMutation.error,
-    isLoggingIn: loginMutation.isPending,
     logout: logoutMutation.mutate,
     logoutError: logoutMutation.error,
     isLoggingOut: logoutMutation.isPending,
