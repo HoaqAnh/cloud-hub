@@ -1,5 +1,6 @@
 package com.cloudhub.auth.oidc;
 
+import com.cloudhub.auth.extension.ExtensionAuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.Serializable;
@@ -48,7 +49,11 @@ final class OidcLoginRequestRepository implements AuthorizationRequestRepository
         if (session == null) return null;
         synchronized (WebUtils.getSessionMutex(session)) {
             var authorization = loadAuthorizationRequest(request);
-            if (authorization != null) session.removeAttribute(KEY);
+            if (authorization != null) {
+                session.removeAttribute(KEY);
+                var target = authorization.getAttribute(ExtensionAuthService.TARGET_ATTRIBUTE);
+                if (target != null) request.setAttribute(ExtensionAuthService.TARGET_ATTRIBUTE, target);
+            }
             return authorization;
         }
     }

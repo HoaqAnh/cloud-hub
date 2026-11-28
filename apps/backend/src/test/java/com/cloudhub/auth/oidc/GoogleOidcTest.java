@@ -50,6 +50,10 @@ class GoogleOidcTest {
 
     @Test
     void startsGoogleCodeFlowWithPkceNonceAndAnExactCallback() throws Exception {
+
+        mvc.perform(get("/api/auth/extension/start")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/auth/extension/exchange").contentType("application/json").content("{}"))
+            .andExpect(status().isNotFound());
         var start = mvc.perform(get(GoogleOidcConfig.START)).andExpect(status().isFound()).andReturn();
         var redirect = UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl()).build();
         var query = redirect.getQueryParams();
