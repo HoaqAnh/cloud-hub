@@ -13,7 +13,8 @@ jobs:
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
     concurrency:
-      group: release-${{ github.sha }}
+      group: release-main
+      queue: max
     steps:
       - name: Publish releases for merged pull requests
         shell: bash
@@ -35,16 +36,34 @@ jobs:
 
             while IFS= read -r pr; do
               number=$(jq -r '.number' <<< "$pr")
-              tag="v0.9.${number}"
-              if gh release view "$tag" >/dev/null 2>&1 ||
-                gh release view "pr-${number}" >/dev/null 2>&1; then
+              if gh release view "pr-${number}" >/dev/null 2>&1; then
                 printf 'Release for PR #%s already exists.\n' "$number"
+                continue
+              fi
+
+              refs=$(git ls-remote --sort=version:refname "${GITHUB_SERVER_URL}/${GH_REPO}.git" 'refs/tags/v0.9.*')
+              versions=$(awk '$2 ~ /^refs\/tags\/v0\.9\.(0|[1-9][0-9]*)(\^\{\})?$/ {
+                sub(/^refs\/tags\//, "", $2)
+                sub(/\^\{\}$/, "", $2)
+                print $1, $2
+              }' <<< "$refs")
+
+              # Reuse a version pointing to this commit if a previous run reserved it.
+              tag=$(awk -v sha="$sha" '$1 == sha { tag = $2 } END { print tag }' <<< "$versions")
+              if [[ -z "$tag" ]]; then
+                latest=$(awk 'END { print $2 }' <<< "$versions")
+                patch=${latest##*.}
+                tag="v0.9.$(( ${patch:-0} + 1 ))"
+                gh api --method POST "repos/${GH_REPO}/git/refs" \
+                  -f "ref=refs/tags/${tag}" -f "sha=${sha}" >/dev/null
+              elif gh release view "$tag" >/dev/null 2>&1; then
+                printf 'Release %s already exists.\n' "$tag"
                 continue
               fi
 
               jq -j '.body // ""' <<< "$pr" |
                 gh release create "$tag" \
-                  --target "$sha" \
+                  --verify-tag \
                   --title "$tag" \
                   --notes-file -
             done <<< "$merged_prs"
