@@ -35,17 +35,17 @@ jobs:
 
             while IFS= read -r pr; do
               number=$(jq -r '.number' <<< "$pr")
-              tag="pr-${number}"
-              if gh release view "$tag" >/dev/null 2>&1; then
-                printf 'Release %s already exists.\n' "$tag"
+              tag="v0.9.${number}"
+              if gh release view "$tag" >/dev/null 2>&1 ||
+                gh release view "pr-${number}" >/dev/null 2>&1; then
+                printf 'Release for PR #%s already exists.\n' "$number"
                 continue
               fi
 
-              title=$(jq -r '.title' <<< "$pr")
               jq -j '.body // ""' <<< "$pr" |
                 gh release create "$tag" \
                   --target "$sha" \
-                  --title "$title" \
+                  --title "$tag" \
                   --notes-file -
             done <<< "$merged_prs"
           done <<< "$commits"
