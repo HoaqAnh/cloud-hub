@@ -16,81 +16,11 @@ jobs:
       group: release-main
       queue: max
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Publish releases for merged pull requests
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          initial_version=v0.1.0
-          max_major=30
-          max_minor=20
-          max_patch=10
-
-          commits=$(jq -r 'if (.commits | length) > 0 then .commits[].id else .after end' "$GITHUB_EVENT_PATH")
-          while IFS= read -r sha; do
-            # A PR can be associated with multiple commits after a rebase merge.
-            merged_prs=$(gh api --paginate "repos/${GH_REPO}/commits/${sha}/pulls" |
-              jq -c --arg sha "$sha" --arg repo "$GH_REPO" '
-                .[] | select(.merged_at != null and .merge_commit_sha == $sha
-                  and .base.ref == "main" and .base.repo.full_name == $repo)
-              ')
-            if [[ -z "$merged_prs" ]]; then
-              continue
-            fi
-
-            while IFS= read -r pr; do
-              number=$(jq -r '.number' <<< "$pr")
-              if gh release view "pr-${number}" >/dev/null 2>&1; then
-                printf 'Release for PR #%s already exists.\n' "$number"
-                continue
-              fi
-
-              refs=$(git ls-remote --sort=version:refname "${GITHUB_SERVER_URL}/${GH_REPO}.git" 'refs/tags/v*')
-              versions=$(awk '$2 ~ /^refs\/tags\/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\^\{\})?$/ {
-                sub(/^refs\/tags\//, "", $2)
-                sub(/\^\{\}$/, "", $2)
-                print $1, $2
-              }' <<< "$refs")
-
-              # Reuse a version pointing to this commit if a previous run reserved it.
-              tag=$(awk -v sha="$sha" '$1 == sha { tag = $2 } END { print tag }' <<< "$versions")
-              if [[ -z "$tag" ]]; then
-                latest=$(awk 'END { print $2 }' <<< "$versions")
-                tag=$initial_version
-                if [[ -n "$latest" ]]; then
-                  IFS=. read -r major minor patch <<< "${latest#v}"
-
-                  patch=$((patch + 1))
-                  if (( patch > max_patch )); then
-                    patch=0
-                    minor=$((minor + 1))
-                  fi
-                  if (( minor > max_minor )); then
-                    patch=0
-                    minor=0
-                    major=$((major + 1))
-                  fi
-                  if (( major > max_major )); then
-                    printf 'No release version is available after %s with MAJOR=%s, MINOR=%s, PATCH=%s limits.\n' \
-                      "$latest" "$max_major" "$max_minor" "$max_patch" >&2
-                    exit 1
-                  fi
-
-                  tag="v${major}.${minor}.${patch}"
-                fi
-
-                gh api --method POST "repos/${GH_REPO}/git/refs" \
-                  -f "ref=refs/tags/${tag}" -f "sha=${sha}" >/dev/null
-              elif gh release view "$tag" >/dev/null 2>&1; then
-                printf 'Release %s already exists.\n' "$tag"
-                continue
-              fi
-
-              jq -j '.body // ""' <<< "$pr" |
-                gh release create "$tag" \
-                  --verify-tag \
-                  --title "$tag" \
-                  --notes-file -
-            done <<< "$merged_prs"
-          done <<< "$commits"
+        run: python3 .github/scripts/publish-release.py
