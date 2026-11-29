@@ -1,0 +1,37 @@
+name: Release merged pull request
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-pr-${{ github.event.pull_request.number }}
+    steps:
+      # Keep this job checkout-free so fork PRs can use the base repository token safely.
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          tag="pr-${PR_NUMBER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            printf 'Release %s already exists.\n' "$tag"
+            exit 0
+          fi
+
+          gh release create "$tag" \
+            --target "$MERGE_SHA" \
+            --title "PR #${PR_NUMBER}: ${PR_TITLE}" \
+            --notes "Changes in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/pull/${PR_NUMBER}."
