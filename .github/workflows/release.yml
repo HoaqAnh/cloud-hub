@@ -42,9 +42,10 @@ jobs:
               fi
 
               title=$(jq -r '.title' <<< "$pr")
-              gh release create "$tag" \
-                --target "$sha" \
-                --title "PR #${number}: ${title}" \
-                --notes "Changes in ${GITHUB_SERVER_URL}/${GH_REPO}/pull/${number}."
+              jq -j '.body // ""' <<< "$pr" |
+                gh release create "$tag" \
+                  --target "$sha" \
+                  --title "$title" \
+                  --notes-file -
             done <<< "$merged_prs"
           done <<< "$commits"
