@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+from base64 import b64encode
 from pathlib import Path
 
 
@@ -20,9 +21,13 @@ def output(*args):
     return subprocess.check_output(args, text=True)
 
 
-def list_items(repo, endpoint):
+def api_pages(repo, endpoint):
     response = output("gh", "api", "--paginate", "--slurp", f"repos/{repo}/{endpoint}")
-    return [item for page in json.loads(response) for item in page]
+    return json.loads(response)
+
+
+def list_items(repo, endpoint):
+    return [item for page in api_pages(repo, endpoint) for item in page]
 
 
 def bump_level(message):
@@ -36,8 +41,16 @@ def bump_level(message):
 
 
 def version_tags(remote):
+    credentials = b64encode(f"x-access-token:{os.environ['GH_TOKEN']}".encode()).decode()
+    refs = subprocess.check_output(
+        ("git", f"--config-env=http.{remote}.extraHeader=RELEASE_GIT_AUTH_HEADER",
+         "ls-remote", remote, "refs/tags/v*"),
+        env={**os.environ, "RELEASE_GIT_AUTH_HEADER": f"AUTHORIZATION: basic {credentials}",
+             "GIT_TERMINAL_PROMPT": "0"},
+        text=True,
+    )
     targets = {}
-    for line in output("git", "ls-remote", remote, "refs/tags/v*").splitlines():
+    for line in refs.splitlines():
         sha, ref = line.split("\t")
         name = ref.removeprefix("refs/tags/")
         if name.endswith("^{}"):
@@ -85,6 +98,15 @@ def next_version(versions, bump, channel):
     tag = "v" + ".".join(map(str, target))
     if not channel or channel == "stable":
         return tag
+
+    # These pre-release identifiers increase in SemVer order from alpha to beta to rc.
+    latest_channel = max(
+        (kind for core, kind, _ in versions if core == target and kind != "stable"),
+        default=channel,
+    )
+    if channel < latest_channel:
+        raise SystemExit(f"Cannot publish {tag}-{channel} after {tag}-{latest_channel}.")
+
     counter = max(
         (number for core, kind, number in versions if core == target and kind == channel),
         default=0,
@@ -115,7 +137,7 @@ def publish_pr(repo, remote, sha, pr):
         # A run can reserve a tag successfully before publishing the release fails.
         tag = max(matching_tags, key=lambda name: (versions[name], name))
     else:
-        channels = {value.strip() for value in RELEASE_CHANNEL.findall(notes)}
+        channels = {value.strip().lower() for value in RELEASE_CHANNEL.findall(notes)}
         if len(channels) > 1 or channels - {"alpha", "beta", "rc", "stable"}:
             raise SystemExit(f"PR #{number} must specify at most one valid Release-Channel.")
         channel = next(iter(channels), None)
@@ -137,12 +159,22 @@ def publish_pr(repo, remote, sha, pr):
     subprocess.run(args, input=notes, text=True, check=True)
 
 
+def pushed_commits(repo, event):
+    before = event.get("before")
+    after = event["after"]
+    if not before or before == "0" * 40:
+        return [commit["id"] for commit in event.get("commits", [])] or [after]
+
+    # The push event can carry a truncated list of commits.
+    pages = api_pages(repo, f"compare/{before}...{after}?per_page=100")
+    return [commit["sha"] for page in pages for commit in page["commits"]]
+
+
 def main():
     repo = os.environ["GH_REPO"]
     remote = f"{os.environ['GITHUB_SERVER_URL']}/{repo}.git"
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    commits = [commit["id"] for commit in event.get("commits", [])] or [event["after"]]
-    for sha in commits:
+    for sha in pushed_commits(repo, event):
         for pr in list_items(repo, f"commits/{sha}/pulls?per_page=100"):
             if (pr["merged_at"] and pr["merge_commit_sha"] == sha
                     and pr["base"]["ref"] == "main" and pr["base"]["repo"]["full_name"] == repo):
