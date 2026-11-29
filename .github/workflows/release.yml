@@ -22,7 +22,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          max_component=10
+          initial_version=v0.1.0
+          max_major=30
+          max_minor=20
+          max_patch=10
+
           commits=$(jq -r 'if (.commits | length) > 0 then .commits[].id else .after end' "$GITHUB_EVENT_PATH")
           while IFS= read -r sha; do
             # A PR can be associated with multiple commits after a rebase merge.
@@ -53,25 +57,29 @@ jobs:
               tag=$(awk -v sha="$sha" '$1 == sha { tag = $2 } END { print tag }' <<< "$versions")
               if [[ -z "$tag" ]]; then
                 latest=$(awk 'END { print $2 }' <<< "$versions")
-                latest=${latest:-v0.9.0}
-                IFS=. read -r major minor patch <<< "${latest#v}"
+                tag=$initial_version
+                if [[ -n "$latest" ]]; then
+                  IFS=. read -r major minor patch <<< "${latest#v}"
 
-                patch=$((patch + 1))
-                if (( patch > max_component )); then
-                  patch=0
-                  minor=$((minor + 1))
-                fi
-                if (( minor > max_component )); then
-                  patch=0
-                  minor=0
-                  major=$((major + 1))
-                fi
-                if (( major > max_component )); then
-                  printf 'No release version is available after %s with components capped at %s.\n' "$latest" "$max_component" >&2
-                  exit 1
+                  patch=$((patch + 1))
+                  if (( patch > max_patch )); then
+                    patch=0
+                    minor=$((minor + 1))
+                  fi
+                  if (( minor > max_minor )); then
+                    patch=0
+                    minor=0
+                    major=$((major + 1))
+                  fi
+                  if (( major > max_major )); then
+                    printf 'No release version is available after %s with MAJOR=%s, MINOR=%s, PATCH=%s limits.\n' \
+                      "$latest" "$max_major" "$max_minor" "$max_patch" >&2
+                    exit 1
+                  fi
+
+                  tag="v${major}.${minor}.${patch}"
                 fi
 
-                tag="v${major}.${minor}.${patch}"
                 gh api --method POST "repos/${GH_REPO}/git/refs" \
                   -f "ref=refs/tags/${tag}" -f "sha=${sha}" >/dev/null
               elif gh release view "$tag" >/dev/null 2>&1; then
