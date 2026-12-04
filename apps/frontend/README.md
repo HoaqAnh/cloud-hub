@@ -15,8 +15,6 @@ pnpm --filter frontend build
 
 The Vite development server proxies `/api` requests to `http://localhost:8080`.
 
-Import Lodash helpers from `lodash-es`, for example `import { debounce } from 'lodash-es'`.
-
 ## Structure
 
 Route definitions and guards live in `src/app/router`. Login, Dashboard and Explorer have individual entries in `src/app/pages`. Dashboard and Explorer are loaded on demand.

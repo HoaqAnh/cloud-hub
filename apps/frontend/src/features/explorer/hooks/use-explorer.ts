@@ -182,10 +182,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
 
   return {
     accounts,
-    selectedAccount,
     activeAccountId,
     selectedCapabilities,
-    folderId,
     breadcrumbs,
     ...listing,
     ...transfers,
@@ -199,7 +197,6 @@ export function useExplorer(accounts: Account[], t: Translate) {
     navigateFolder,
     navigateBreadcrumb,
     downloadFile,
-    previewFile,
     refresh,
     uploadFile,
     confirmCreateFolder,

@@ -1,6 +1,5 @@
-export { accountsApi } from './api/accounts-api'
 export { DashboardContent } from './components/dashboard-content'
-export { useAccounts, useDashboardAccounts } from './hooks/use-accounts'
+export { useAccounts } from './hooks/use-accounts'
 export type { DashboardContentProps } from './types'
 export { useDashboard } from './hooks/use-dashboard'
 export { useAccountSelection } from './hooks/use-account-selection'
