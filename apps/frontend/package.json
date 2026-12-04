@@ -10,7 +10,9 @@
     "test": "vitest run",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:architecture": "node scripts/architecture.js && node --test scripts/architecture-fixtures.js",
+    "check:bundle": "node scripts/check-bundle.js"
   },
   "dependencies": {
     "@cloudhub/api-client": "workspace:*",

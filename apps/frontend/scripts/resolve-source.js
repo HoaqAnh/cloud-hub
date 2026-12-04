@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 
 export const sourceRoot = fileURLToPath(new URL('../src/', import.meta.url))
 
-export function resolveSource(importer, specifier) {
+export function resolveSource(importer, specifier, root = sourceRoot) {
   const base = specifier.startsWith('@/')
-    ? resolve(sourceRoot, specifier.slice(2))
+    ? resolve(root, specifier.slice(2))
     : resolve(dirname(importer), specifier)
   return ['', '.ts', '.tsx', '/index.ts', '/index.tsx']
     .map((suffix) => base + suffix)
