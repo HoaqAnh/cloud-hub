@@ -120,5 +120,9 @@
   "moreFolders": "Tải thêm thư mục",
   "partialMove": "Bản sao đã được tạo tại vị trí dưới đây. Tệp nguồn vẫn cần được đưa vào thùng rác.",
   "retrySourceTrash": "Thử lại đưa tệp nguồn vào thùng rác",
+  "pendingMoves": "Di chuyển chưa hoàn tất",
+  "pendingMovesDescription": "Các tệp này đã được sao chép. Hãy đưa tệp nguồn vào thùng rác để hoàn tất.",
+  "pendingMovesLoadFailed": "Không tải được các mục chưa hoàn tất. Chọn Làm mới để thử lại.",
+  "pendingMoveSourceUnavailable": "Tài khoản nguồn đã ngắt kết nối.",
   "close": "Đóng"
 }

@@ -6,6 +6,7 @@ import com.cloudhub.cloud.transfer.persistence.PendingMove;
 import com.cloudhub.cloud.transfer.persistence.PendingMoveRepository;
 import com.cloudhub.provider.GoogleApiException;
 import com.cloudhub.provider.ProviderRegistry;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +26,14 @@ public class MoveCompletionService {
         this.providers = providers;
     }
 
-    UUID rememberFailure(UUID userId, UUID sourceAccountId, String sourceFileId) {
-        return moves.save(new PendingMove(userId, sourceAccountId, sourceFileId)).id();
+    UUID rememberFailure(UUID userId, UUID sourceAccountId, String sourceFileId, String sourceFileName) {
+        return moves.save(new PendingMove(userId, sourceAccountId, sourceFileId, sourceFileName)).id();
+    }
+
+    public List<PendingMoveSummary> listPending(UUID userId) {
+        return moves.findPendingByUserId(userId).stream()
+            .map(move -> new PendingMoveSummary(move.id(), move.sourceAccountId(), move.sourceFileId(), move.sourceFileName()))
+            .toList();
     }
 
     @Transactional
@@ -46,4 +53,6 @@ public class MoveCompletionService {
         move.markCompleted();
         return true;
     }
+
+    public record PendingMoveSummary(UUID retryId, UUID sourceAccountId, String sourceFileId, String sourceFileName) {}
 }

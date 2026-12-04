@@ -96,7 +96,7 @@ public class TransferService {
                     try {
                         sourceProvider.trash(sourceToken, metadata.id());
                     } catch (GoogleApiException | IllegalStateException failure) {
-                        UUID retryId = moves.rememberFailure(userId, sourceAccount.id(), metadata.id());
+                        UUID retryId = moves.rememberFailure(userId, sourceAccount.id(), metadata.id(), metadata.name());
                         return new TransferResult(copied, false, request.sourceFileId(), retryId);
                     }
                 }

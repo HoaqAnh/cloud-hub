@@ -1,7 +1,7 @@
 # Cloud Storage Portal — Project Goals
 
 > Dự án cá nhân, phục vụ nhu cầu cá nhân, chạy local (không deploy), triển khai theo Scrum.
-> Tài liệu liên quan: `project_tech_stack.md`, `project_plan.md`, `project_specs.md`.
+> Tài liệu liên quan gồm [stack kỹ thuật](cloud_storage_portal_project_tech_stack.md), [đặc tả](cloud_storage_portal_project_specs.md) và [bảng nghiệm thu](cloud_storage_portal_mvp_acceptance.md).
 
 ---
 
@@ -57,7 +57,7 @@
 ### 3.3 Tiêu chí quy trình (Scrum)
 
 - Mỗi sprint kết thúc bằng một bản **demo chạy được**.
-- Mỗi hạng mục "Done" thỏa Definition of Done (xem `project_plan.md`).
+- Ghi trạng thái và bằng chứng hoàn thành trong [bảng nghiệm thu](cloud_storage_portal_mvp_acceptance.md).
 
 ## 4. Điều kiện & ràng buộc (Constraints & Assumptions)
 
@@ -108,9 +108,15 @@
 
 - Danh sách tài khoản, trạng thái kết nối, dung lượng đã dùng / còn lại (nếu hỗ trợ).
 
-### 5.6 Ngoài phạm vi MVP (Backlog tương lai)
+### 5.6 Sao chép và di chuyển giữa các tài khoản
 
-Chuyển file giữa các cloud (ưu tiên cao nhất sau MVP vì giá trị thực tế lớn), đồng bộ nền, phát hiện file trùng, tìm kiếm AI, quản lý chia sẻ nâng cao, quản lý phiên bản file, truy cập offline, multi-user/multi-tenant, di chuyển/sao chép file trong cùng tài khoản, chọn nhiều file / thao tác hàng loạt, thùng rác & khôi phục, mục "Shared with me".
+Explorer hỗ trợ sao chép hoặc di chuyển từng tệp giữa hai tài khoản lưu trữ khác nhau. Nếu bản sao đã được tạo nhưng bước đưa tệp nguồn vào thùng rác thất bại, mục **Di chuyển chưa hoàn tất** cho phép thử lại bước này sau khi tải lại trang.
+
+### 5.7 Backlog
+
+Ưu tiên cho Explorer là chuyển cả thư mục giữa các tài khoản, chọn nhiều tệp và thao tác hàng loạt, rồi sao chép hoặc di chuyển trong cùng một tài khoản.
+
+Các hạng mục còn lại gồm đồng bộ nền, phát hiện tệp trùng, tìm kiếm AI, quản lý chia sẻ nâng cao, quản lý phiên bản, truy cập offline, multi-user/multi-tenant, duyệt thùng rác và khôi phục, và mục **Shared with me**.
 
 ## 6. Nguyên tắc dẫn dắt
 

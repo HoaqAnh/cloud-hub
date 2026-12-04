@@ -19,7 +19,7 @@ import {
   Upload,
 } from 'lucide-react'
 import type { Account, FileItem } from '@cloudhub/contracts'
-import { Alert, AlertDescription, Badge, Button, Card, Input, Progress, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cloudhub/ui'
+import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Progress, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { formatSize, providerLabel } from '../../../shared/lib/format'
 import { explorerApi } from '../api/explorer-api'
@@ -210,6 +210,12 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
     if (event.key === 'Enter') state.refresh()
   }
 
+  function handlePendingMoveRetry(retryId: string, name: string) {
+    if (window.confirm(`${t('retrySourceTrash')}: ${name}?`)) {
+      state.pendingMoveRetry.mutate(retryId)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
@@ -291,6 +297,53 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
           <p className="text-sm text-slate-500">{t('noProviderHint')}</p>
         )}
       </div>
+
+      {state.pendingMovesError && (
+        <Alert variant="destructive">
+          <AlertDescription>{t('pendingMovesLoadFailed')}</AlertDescription>
+        </Alert>
+      )}
+      {state.pendingMoves.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('pendingMoves')}</CardTitle>
+            <CardDescription>{t('pendingMovesDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-3">
+              {state.pendingMoves.map((move) => {
+                const source = accounts.find((account) => account.id === move.sourceAccountId)
+                const name = move.sourceFileName ?? move.sourceFileId
+                return (
+                  <li key={move.retryId} className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-all font-medium">{name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {source ? source.displayName : t('pendingMoveSourceUnavailable')}
+                      </p>
+                      {state.pendingMoveRetry.isError && state.pendingMoveRetry.variables === move.retryId && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {state.pendingMoveRetry.error.message}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!source || state.pendingMoveRetry.isPending}
+                      onClick={() => handlePendingMoveRetry(move.retryId, name)}
+                    >
+                      {state.pendingMoveRetry.isPending && state.pendingMoveRetry.variables === move.retryId
+                        ? t('loading')
+                        : t('retrySourceTrash')}
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row">
