@@ -2,6 +2,10 @@
 
 Java sources live under `src/main/java/com/cloudhub`. Tests mirror the feature packages under `src/test/java/com/cloudhub`.
 
+## API documentation
+
+With the backend running on its default port, open [Swagger UI](http://localhost:8080/swagger-ui.html) or fetch the OpenAPI description at `/v3/api-docs` (JSON) or `/v3/api-docs.yaml` (YAML). Swagger documents the `/api/**` routes. Set `CLOUDHUB_SWAGGER_ENABLED=false` to disable the UI and the OpenAPI endpoints.
+
 ```text
 com/cloudhub/
 ├── CloudHubApplication.java
