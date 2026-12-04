@@ -7,7 +7,10 @@ CloudHub is a local multi-cloud file portal. Explorer supports copying and movin
 - Docker
 - JDK 21 or later
 - Node.js 24 LTS
-- pnpm 11
+- pnpm 11.25.0 (the version pinned in `package.json` and used by CI)
+
+Run `node --version` and `pnpm --version` before starting. If either version differs from the requirements above, switch versions before running `pnpm install` or the dev scripts. On Windows, `Get-Command node,pnpm` shows which executables PowerShell is using.
+If this checkout was installed with pnpm 10, stop the frontend and run `pnpm install --frozen-lockfile` with pnpm 11 to rebuild `node_modules` from the existing lockfile.
 
 ## Start locally
 
@@ -46,6 +49,7 @@ Services:
 - PostgreSQL: localhost:55432
 
 See the [web auth cutover and rollback runbook](docs/cloud_storage_portal_auth_cutover.md) for upgrading an existing deployment.
+Use the [MVP acceptance checklist](docs/cloud_storage_portal_mvp_acceptance.md) when validating with real storage accounts.
 
 ## Backend development
 

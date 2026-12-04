@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,8 @@ import com.cloudhub.cloud.account.application.AccessTokenService;
 import com.cloudhub.cloud.account.application.CloudAccountService;
 import com.cloudhub.cloud.account.persistence.CloudAccount;
 import com.cloudhub.cloud.account.persistence.CloudAccountRepository;
+import com.cloudhub.cloud.transfer.persistence.PendingMove;
+import com.cloudhub.cloud.transfer.persistence.PendingMoveRepository;
 import com.cloudhub.provider.Capabilities;
 import com.cloudhub.provider.CloudProvider;
 import com.cloudhub.provider.DownloadStream;
@@ -31,13 +34,14 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class TransferServiceTest {
     private final CloudAccountRepository accounts = mock(CloudAccountRepository.class);
     private final CloudProvider source = mock(CloudProvider.class);
     private final CloudProvider dest = mock(CloudProvider.class);
     private final AccessTokenService tokens = mock(AccessTokenService.class);
-    private final MoveCompletionService moves = mock(MoveCompletionService.class);
+    private final PendingMoveRepository pendingMoves = mock(PendingMoveRepository.class);
     private final User user = new User(UUID.randomUUID(), "transfer-test", "");
     private final CloudAccount sourceAccount = new CloudAccount(user, ProviderType.GOOGLE, "source");
     private final CloudAccount destAccount = new CloudAccount(user, ProviderType.DROPBOX, "dest");
@@ -50,6 +54,7 @@ class TransferServiceTest {
         when(dest.type()).thenReturn(ProviderType.DROPBOX);
         var providers = new ProviderRegistry(List.of(source, dest));
         var accountService = new CloudAccountService(accounts, providers, tokens, null);
+        var moves = new MoveCompletionService(pendingMoves, accountService, tokens, providers);
         transfers = new TransferService(accountService, providers, tokens, moves);
         when(accounts.findById(sourceAccount.getId())).thenReturn(Optional.of(sourceAccount));
         when(accounts.findById(destAccount.getId())).thenReturn(Optional.of(destAccount));
@@ -70,18 +75,29 @@ class TransferServiceTest {
             .thenThrow(new GoogleApiException(503, "Unavailable"));
         assertThatThrownBy(() -> transfer("MOVE")).isInstanceOf(GoogleApiException.class);
         verify(source, never()).trash(anyString(), anyString());
-        verifyNoInteractions(moves);
+        verifyNoInteractions(pendingMoves);
     }
 
     @Test
-    void exposesCopiedFileAndRetryWhenSourceTrashFails() throws Exception {
-        UUID retry = UUID.randomUUID();
-        when(moves.rememberFailure(user.getId(), sourceAccount.getId(), "source-file")).thenReturn(retry);
-        doThrow(new GoogleApiException(503, "Unavailable")).when(source).trash("source-token", "source-file");
+    void retriesOnlySourceTrashAfterTheDestinationWasWritten() throws Exception {
+        when(pendingMoves.save(any(PendingMove.class))).thenAnswer(call -> call.getArgument(0));
+        doThrow(new GoogleApiException(503, "Unavailable")).doNothing().when(source).trash("source-token", "source-file");
         var result = transfer("MOVE");
+        var savedMove = ArgumentCaptor.forClass(PendingMove.class);
+        verify(pendingMoves).save(savedMove.capture());
+        var move = savedMove.getValue();
+        when(pendingMoves.lockOwned(move.id(), user.getId())).thenReturn(Optional.of(move));
+
         assertThat(result.copiedFile()).isEqualTo(copied);
         assertThat(result.moved()).isFalse();
-        assertThat(result.retryId()).isEqualTo(retry);
+        assertThat(result.retryId()).isEqualTo(move.id());
+        assertThat(transfers.retryMove(user.getId(), result.retryId())).isTrue();
+        assertThat(move.completed()).isTrue();
+        assertThat(transfers.retryMove(user.getId(), result.retryId())).isTrue();
+
+        verify(source, times(2)).trash("source-token", "source-file");
+        verify(dest).upload(eq("dest-token"), eq("folder"), eq("test.txt"), eq("text/plain"), any(), eq(1L),
+            eq(destAccount.getId().toString()));
     }
 
     @Test

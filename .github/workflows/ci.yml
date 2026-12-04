@@ -7,6 +7,12 @@ permissions:
   contents: read
 
 jobs:
+  release-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
   frontend:
     runs-on: ubuntu-latest
     steps:
