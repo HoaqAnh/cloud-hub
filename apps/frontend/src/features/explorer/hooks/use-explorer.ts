@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Account,
   Breadcrumb,
@@ -8,7 +9,7 @@ import type {
 } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '../../../shared/lib/format'
-import { explorerApi } from '../api/explorer-api'
+import { explorerApi, type PendingMove } from '../api/explorer-api'
 
 const selectedAccountStorageKey = 'cloudhub:selected-account'
 
@@ -36,6 +37,17 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const [partialMove, setPartialMove] = useState<{ retryId: string; fileName: string } | null>(null)
   const [transferError, setTransferError] = useState('')
   const requestId = useRef(0)
+  const queryClient = useQueryClient()
+  const pendingMovesKey = ['pending-moves', accounts.map((account) => account.id).sort()]
+  const pendingMoves = useQuery({
+    queryKey: pendingMovesKey,
+    queryFn: explorerApi.listPendingMoves,
+    enabled: accounts.length > 0,
+  })
+  const pendingMoveRetry = useMutation({
+    mutationFn: finishPendingMove,
+    onSuccess: refreshFiles,
+  })
 
   const activeAccountId = useMemo(() => {
     if (selectedAccountId && accounts.some((account) => account.id === selectedAccountId)) {
@@ -243,7 +255,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setTransferError('')
     try {
       if (partialMove) {
-        await explorerApi.retryMove(partialMove.retryId)
+        await finishPendingMove(partialMove.retryId)
       } else {
         const result = await explorerApi.transfer({
           sourceAccountId: transferTarget.sourceAccountId,
@@ -254,6 +266,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
         })
         if (result.retryId) {
           setPartialMove({ retryId: result.retryId, fileName: result.copiedFile.name })
+          void queryClient.invalidateQueries({ queryKey: pendingMovesKey })
           return
         }
       }
@@ -265,6 +278,14 @@ export function useExplorer(accounts: Account[], t: Translate) {
     } finally {
       setTransferring(false)
     }
+  }
+
+  async function finishPendingMove(retryId: string) {
+    await explorerApi.retryMove(retryId)
+    queryClient.setQueryData<PendingMove[]>(pendingMovesKey, (current) =>
+      current?.filter((move) => move.retryId !== retryId),
+    )
+    void queryClient.invalidateQueries({ queryKey: pendingMovesKey })
   }
 
   async function uploadFile(file: File | undefined) {
@@ -283,6 +304,11 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   function refresh() {
+    if (accounts.length) void pendingMoves.refetch()
+    refreshFiles()
+  }
+
+  function refreshFiles() {
     if (activeAccountId) {
       if (searchQuery.trim()) void runSearch()
       else void loadFiles(activeAccountId, folderId)
@@ -353,6 +379,9 @@ export function useExplorer(accounts: Account[], t: Translate) {
     transferring,
     partialMove,
     transferError,
+    pendingMoves: pendingMoves.data ?? [],
+    pendingMovesError: pendingMoves.isError,
+    pendingMoveRetry,
     selectAccount,
     navigateFolder,
     navigateBreadcrumb,

@@ -8,6 +8,13 @@ export interface FilePage {
   nextPageToken: string
 }
 
+export interface PendingMove {
+  retryId: string
+  sourceAccountId: string
+  sourceFileId: string
+  sourceFileName: string | null
+}
+
 export const explorerApi = {
   listFiles: (
     accountId: string,
@@ -63,6 +70,8 @@ export const explorerApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
+
+  listPendingMoves: () => apiRequest<PendingMove[]>('/api/transfers/pending'),
 
   retryMove: (retryId: string) =>
     apiRequest<{ moved: boolean }>(`/api/transfers/${encodeURIComponent(retryId)}/retry-source`, { method: 'POST' }),

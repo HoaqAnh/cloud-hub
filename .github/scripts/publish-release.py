@@ -4,6 +4,7 @@ import re
 import subprocess
 from base64 import b64encode
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 INITIAL_VERSION = (0, 1, 0)
@@ -114,7 +115,23 @@ def next_version(versions, bump, channel):
     return f"{tag}-{channel}.{counter + 1}"
 
 
-def publish_pr(repo, remote, sha, pr):
+def package_release(sha, directory):
+    archive = directory / "source.tar"
+    subprocess.run(["git", "archive", "-o", str(archive), sha], check=True)
+    source = directory / "source"
+    source.mkdir()
+    subprocess.run(["tar", "-xf", str(archive), "-C", str(source)], check=True)
+    script = source / ".github/scripts/build-local-release.sh"
+    if not script.is_file():
+        return None
+
+    asset = directory / "cloudhub-local.zip"
+    build_env = {key: value for key, value in os.environ.items() if key != "GH_TOKEN"}
+    subprocess.run(["bash", str(script), str(asset)], cwd=source, env=build_env, check=True)
+    return asset
+
+
+def publish_pr(repo, remote, sha, pr, build_asset=None):
     number = pr["number"]
     notes = pr["body"] or ""
     releases = {release["tag_name"] for release in list_items(repo, "releases?per_page=100")}
@@ -150,13 +167,18 @@ def publish_pr(repo, remote, sha, pr):
             print(f"PR #{number} has no version bump or pending pre-release to publish.")
             return
 
-        output("gh", "api", "--method", "POST", f"repos/{repo}/git/refs",
-               "-f", f"ref=refs/tags/{tag}", "-f", f"sha={sha}")
+    with TemporaryDirectory(prefix="cloudhub-release-") as temporary:
+        asset = build_asset(sha, Path(temporary)) if build_asset else None
+        if not matching_tags:
+            output("gh", "api", "--method", "POST", f"repos/{repo}/git/refs",
+                   "-f", f"ref=refs/tags/{tag}", "-f", f"sha={sha}")
 
-    args = ["gh", "release", "create", tag, "--verify-tag", "--title", tag, "--notes-file", "-"]
-    if parse_version(tag)[1] != "stable":
-        args.append("--prerelease")
-    subprocess.run(args, input=notes, text=True, check=True)
+        args = ["gh", "release", "create", tag, "--verify-tag", "--title", tag, "--notes-file", "-"]
+        if parse_version(tag)[1] != "stable":
+            args.append("--prerelease")
+        if asset:
+            args.append(str(asset))
+        subprocess.run(args, input=notes, text=True, check=True)
 
 
 def pushed_commits(repo, event):
@@ -178,7 +200,7 @@ def main():
         for pr in list_items(repo, f"commits/{sha}/pulls?per_page=100"):
             if (pr["merged_at"] and pr["merge_commit_sha"] == sha
                     and pr["base"]["ref"] == "main" and pr["base"]["repo"]["full_name"] == repo):
-                publish_pr(repo, remote, sha, pr)
+                publish_pr(repo, remote, sha, pr, build_asset=package_release)
 
 
 if __name__ == "__main__":

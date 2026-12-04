@@ -120,5 +120,9 @@
   "moreFolders": "Load more folders",
   "partialMove": "The copy is in the destination below. The source still needs to be moved to trash.",
   "retrySourceTrash": "Retry moving source to trash",
+  "pendingMoves": "Unfinished moves",
+  "pendingMovesDescription": "These files were copied. Move the originals to trash to finish.",
+  "pendingMovesLoadFailed": "Could not load unfinished moves. Select Refresh to try again.",
+  "pendingMoveSourceUnavailable": "Source account is disconnected.",
   "close": "Close"
 }

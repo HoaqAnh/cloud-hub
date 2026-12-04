@@ -238,23 +238,23 @@ GET    /api/search?q=&providers=&type=            (fan-out, kết quả nhóm th
 
 ## 9. Việc cần làm (Todo tổng hợp)
 
-### Chuẩn bị (trước Sprint 0)
+### Nền tảng đã triển khai
 
-- [ ] Chốt Spring Boot vs Jakarta EE thuần; Gradle vs Maven.
-- [ ] Cài Docker, JDK LTS, Node LTS, pnpm.
-- [ ] Tạo repo Git, board Scrum, backlog ban đầu từ `project_goals.md`.
+- [x] Backend dùng Spring Boot và Maven. PostgreSQL chạy bằng Docker Compose.
+- [x] Phiên bản JDK, Node và pnpm được ghi trong [README](../README.md).
 
 ### OAuth apps (làm sớm, có thể mất thời gian chờ/cấu hình)
 
 - [ ] Google Cloud project → bật Drive API → OAuth consent screen (chế độ test, thêm tài khoản của bạn làm test user) → tạo OAuth client (Web).
 - [ ] Dropbox App Console → tạo app → chọn quyền truy cập → cấu hình redirect URI → bật các permission cần thiết.
 - [ ] Microsoft Entra (Azure) App registration → hỗ trợ tài khoản cá nhân → redirect URI → API permissions (Graph: file, offline access) → client secret nếu cần.
-- [ ] Ghi tất cả vào README (hướng dẫn tái tạo từ đầu) và `.env.example`.
+- [x] Ghi cấu hình cần thiết trong [README](../README.md) và [mẫu môi trường](../.env.example).
 
 ### Kỹ thuật cốt lõi
 
-- [ ] Thiết kế interface `CloudProvider` + model thống nhất (ADR).
-- [ ] Token vault (mã hóa/giải mã, refresh, trạng thái tài khoản).
+- [x] Dùng interface `CloudProvider` và model chung cho ba dịch vụ lưu trữ.
+- [x] Mã hóa token lưu trữ, làm mới token và hiển thị trạng thái tài khoản.
+- [x] Sao chép và di chuyển từng tệp giữa các tài khoản. Có thể tiếp tục bước xử lý nguồn sau khi tải lại Explorer.
 - [ ] Chuẩn hóa lỗi provider → mã lỗi nội bộ.
 - [ ] Cơ chế retry/backoff, giới hạn song song cho fan-out.
 - [ ] Bộ test với mock provider (WireMock) + dữ liệu mẫu.
@@ -263,7 +263,8 @@ GET    /api/search?q=&providers=&type=            (fan-out, kết quả nhóm th
 
 - [ ] Quét bí mật trước mỗi commit (gitleaks hoặc tương đương).
 - [ ] Rà soát checklist bảo mật (mục 5) trước khi gắn thẻ v1.0.
-- [ ] Viết README và hướng dẫn xử lý sự cố (token hết hạn, redirect URI lệch…).
+- [x] Có hướng dẫn [chạy từ mã nguồn](../README.md) và [chạy từ gói phát hành](cloud_storage_portal_local_release.md).
+- [ ] Bổ sung hướng dẫn xử lý sự cố cho callback OAuth, token hết hạn và giới hạn tệp của từng dịch vụ.
 
 ## 10. Câu hỏi mở (Open Questions)
 
@@ -272,7 +273,7 @@ GET    /api/search?q=&providers=&type=            (fan-out, kết quả nhóm th
 3. Có cần hiển thị thumbnail trong grid view ngay từ MVP, hay dùng icon theo loại file?
 4. Xử lý trùng tên khi upload: ghi đè, đổi tên tự động, hay hỏi người dùng?
 5. Portal dùng JWT ngắn hạn cho API và cookie HttpOnly để làm mới phiên web.
-6. Có muốn đưa "chuyển file giữa các cloud" lên ngay sau Sprint 6 không?
+6. Nên ưu tiên chuyển cả thư mục hay thao tác hàng loạt trước? Xem [backlog Explorer](cloud_storage_portal_project_goals.md#57-backlog).
 
 ## 11. Thuật ngữ & tham khảo hữu ích
 

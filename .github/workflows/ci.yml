@@ -68,7 +68,7 @@ jobs:
           trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent --max-time 2 http://127.0.0.1:8090/api/health | jq -e '.status == "UP"'; then
-              migration=$(psql -h 127.0.0.1 -p 55432 -U cloudhub -d cloudhub -Atc "select success from flyway_schema_history where version = '7'")
+              migration=$(psql -h 127.0.0.1 -p 55432 -U cloudhub -d cloudhub -Atc "select success from flyway_schema_history where version = '8'")
               test "$migration" = t
               exit
             fi

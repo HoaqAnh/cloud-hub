@@ -1,14 +1,18 @@
 package com.cloudhub.cloud.transfer.web;
 
+import com.cloudhub.cloud.transfer.application.MoveCompletionService;
+import com.cloudhub.cloud.transfer.application.MoveCompletionService.PendingMoveSummary;
 import com.cloudhub.cloud.transfer.application.TransferService;
 import com.cloudhub.cloud.transfer.application.TransferService.TransferCommand;
 import com.cloudhub.cloud.transfer.application.TransferService.TransferResult;
 import com.cloudhub.security.ApiIdentity;
-import java.security.Principal;
 import java.io.IOException;
+import java.security.Principal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,9 +24,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/transfers")
 public class TransferController {
     private final TransferService transfers;
+    private final MoveCompletionService moves;
 
-    public TransferController(TransferService transfers) {
+    public TransferController(TransferService transfers, MoveCompletionService moves) {
         this.transfers = transfers;
+        this.moves = moves;
+    }
+
+    @GetMapping("/pending")
+    public List<PendingMoveSummary> pendingMoves(Principal principal) {
+        return moves.listPending(ApiIdentity.userId(principal));
     }
 
     @PostMapping

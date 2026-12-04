@@ -1,6 +1,9 @@
 # CloudHub
 
 CloudHub is a local multi-cloud file portal. Explorer supports copying and moving individual files between connected accounts. Choose a destination account, then use its root folder or browse to a subfolder.
+If the destination copy succeeds but removing the original fails, use **Unfinished moves** in Explorer to finish the move later.
+
+To run a packaged build without Node.js or Maven, download `cloudhub-local.zip` from [GitHub Releases](https://github.com/HoaqAnh/cloud-hub/releases) and follow the [local release guide](docs/cloud_storage_portal_local_release.md).
 
 ## Prerequisites
 
