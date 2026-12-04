@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Account,
   Breadcrumb,
   FileItem,
-  SearchGroup,
   TransferTarget,
 } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
@@ -19,8 +18,6 @@ export function useExplorer(accounts: Account[], t: Translate) {
   )
   const [folderId, setFolderId] = useState<string>()
   const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>(() => [{ name: t('myDrive') }])
-  const [files, setFiles] = useState<FileItem[]>([])
-  const [nextPageToken, setNextPageToken] = useState('')
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,13 +27,11 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const [fileType, setFileType] = useState('all')
   const [sort, setSort] = useState('name')
   const [providerFilter, setProviderFilter] = useState('all')
-  const [searchGroups, setSearchGroups] = useState<SearchGroup[]>([])
   const [transferTarget, setTransferTarget] = useState<TransferTarget | null>(null)
   const [transferDestinationAccount, setTransferDestinationAccount] = useState('')
   const [transferring, setTransferring] = useState(false)
   const [partialMove, setPartialMove] = useState<{ retryId: string; fileName: string } | null>(null)
   const [transferError, setTransferError] = useState('')
-  const requestId = useRef(0)
   const queryClient = useQueryClient()
   const pendingMovesKey = ['pending-moves', accounts.map((account) => account.id).sort()]
   const pendingMoves = useQuery({
@@ -64,67 +59,30 @@ export function useExplorer(accounts: Account[], t: Translate) {
     window.localStorage.setItem(selectedAccountStorageKey, activeAccountId)
   }, [activeAccountId])
 
-  const loadFiles = useCallback(async (
-    accountId: string,
-    parentId: string | undefined,
-    pageToken = '',
-    append = false,
-  ) => {
-    const currentRequestId = ++requestId.current
-    setLoading(true)
-    setError('')
-    try {
-      const value = await explorerApi.listFiles(accountId, parentId, pageToken, fileType, sort)
-      if (currentRequestId !== requestId.current) return
-      setFiles((current) => append ? [...current, ...value.items] : value.items)
-      setNextPageToken(value.nextPageToken)
-    } catch (reason) {
-      if (currentRequestId === requestId.current) {
-        setError(reason instanceof Error ? reason.message : 'Could not load files')
-      }
-    } finally {
-      if (currentRequestId === requestId.current) setLoading(false)
-    }
-  }, [fileType, sort])
-
-  const runSearch = useCallback(async () => {
-    const query = searchQuery.trim()
-    if (!query) {
-      setSearchGroups([])
-      setNextPageToken('')
-      if (activeAccountId) await loadFiles(activeAccountId, folderId)
-      return
-    }
-
-    const currentRequestId = ++requestId.current
-    setLoading(true)
-    setError('')
-    try {
-      const value = await explorerApi.search(query, fileType, sort, providerFilter)
-      if (currentRequestId !== requestId.current) return
-      setSearchGroups(value.groups)
-      setFiles(value.groups.flatMap((group) =>
-        group.items.map((item) => ({ ...item, accountId: group.accountId })),
-      ))
-      setNextPageToken('')
-    } catch (reason) {
-      if (currentRequestId === requestId.current) {
-        setError(reason instanceof Error ? reason.message : 'Search failed')
-      }
-    } finally {
-      if (currentRequestId === requestId.current) setLoading(false)
-    }
-  }, [activeAccountId, fileType, folderId, loadFiles, providerFilter, searchQuery, sort])
-
+  const term = searchQuery.trim()
+  const [debouncedTerm, setDebouncedTerm] = useState('')
   useEffect(() => {
-    if (!activeAccountId) return
+    const timer = window.setTimeout(() => setDebouncedTerm(term), 250)
+    return () => window.clearTimeout(timer)
+  }, [term])
 
-    const timeout = window.setTimeout(() => {
-      if (searchQuery.trim()) void runSearch()
-      else void loadFiles(activeAccountId, folderId)
-    }, searchQuery.trim() ? 250 : 0)
-    return () => window.clearTimeout(timeout)
-  }, [activeAccountId, fileType, folderId, loadFiles, providerFilter, runSearch, searchQuery, sort])
+  const folder = useInfiniteQuery({
+    queryKey: ['explorer', 'folder', activeAccountId, folderId, fileType, sort],
+    enabled: !!activeAccountId && !term,
+    initialPageParam: '',
+    queryFn: ({ pageParam }) => explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
+    getNextPageParam: (page) => page.nextPageToken || undefined,
+  })
+  const search = useQuery({
+    queryKey: ['explorer', 'search', accounts.map((account) => account.id).sort(), term, fileType, sort, providerFilter],
+    enabled: !!activeAccountId && !!term && term === debouncedTerm,
+    queryFn: () => explorerApi.search(term, fileType, sort, providerFilter),
+  })
+  const searchGroups = term ? search.data?.groups ?? [] : []
+  const files = term
+    ? searchGroups.flatMap((group) => group.items.map((item) => ({ ...item, accountId: group.accountId })))
+    : folder.data?.pages.flatMap((page) => page.items) ?? []
+  const currentQuery = term ? search : folder
 
   function selectAccount(accountId: string) {
     const account = accounts.find((item) => item.id === accountId)
@@ -132,7 +90,6 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setFolderId(undefined)
     setBreadcrumbs([{ name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') }])
     setSearchQuery('')
-    setSearchGroups([])
   }
 
   function navigateFolder(file: FileItem) {
@@ -207,7 +164,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setError('')
     try {
       await explorerApi.createFolder(activeAccountId, name.trim(), folderId)
-      await loadFiles(activeAccountId, folderId)
+      await refreshFiles()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not create folder')
     }
@@ -219,7 +176,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setError('')
     try {
       await explorerApi.rename(accountId, file.id, name.trim())
-      await loadFiles(activeAccountId ?? accountId, folderId)
+      await refreshFiles()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not rename item')
     }
@@ -231,7 +188,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setError('')
     try {
       await explorerApi.trash(accountId, file.id)
-      await loadFiles(activeAccountId ?? accountId, folderId)
+      await refreshFiles()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not move item to trash')
     }
@@ -272,7 +229,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
       }
       setPartialMove(null)
       setTransferTarget(null)
-      await loadFiles(activeAccountId ?? transferTarget.sourceAccountId, folderId)
+      await refreshFiles()
     } catch (reason) {
       setTransferError(reason instanceof Error ? reason.message : t('error'))
     } finally {
@@ -295,7 +252,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setError('')
     try {
       await explorerApi.upload(activeAccountId, folderId, file, setUploadProgress)
-      await loadFiles(activeAccountId, folderId)
+      await refreshFiles()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Upload failed')
     } finally {
@@ -305,28 +262,22 @@ export function useExplorer(accounts: Account[], t: Translate) {
 
   function refresh() {
     if (accounts.length) void pendingMoves.refetch()
-    refreshFiles()
+    setError('')
+    void refreshFiles()
   }
 
   function refreshFiles() {
-    if (activeAccountId) {
-      if (searchQuery.trim()) void runSearch()
-      else void loadFiles(activeAccountId, folderId)
-    }
+    return queryClient.invalidateQueries({ queryKey: ['explorer'] })
   }
 
   function clearFilters() {
-    requestId.current += 1
     setSearchQuery('')
     setFileType('all')
     setProviderFilter('all')
-    setSearchGroups([])
   }
 
   function loadMore() {
-    if (activeAccountId && nextPageToken && !searchQuery.trim()) {
-      void loadFiles(activeAccountId, folderId, nextPageToken, true)
-    }
+    if (!term && folder.hasNextPage && !folder.isFetching) void folder.fetchNextPage()
   }
 
   function confirmCreateFolder() {
@@ -356,11 +307,11 @@ export function useExplorer(accounts: Account[], t: Translate) {
     folderId,
     breadcrumbs,
     files: activeAccountId ? files : [],
-    nextPageToken,
+    nextPageToken: term ? '' : folder.data?.pages.at(-1)?.nextPageToken,
     view,
     setView,
-    error,
-    loading,
+    error: error || currentQuery.error?.message || '',
+    loading: loading || (!!activeAccountId && (currentQuery.isFetching || (!!term && search.isPending))),
     uploading,
     uploadProgress,
     searchQuery,
