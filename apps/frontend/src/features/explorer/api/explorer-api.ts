@@ -1,19 +1,8 @@
 import { ApiError } from '@cloudhub/api-client'
-import { apiFetch, apiRequest, isBearerChallenge } from '../../auth/api/api-client'
-import { getAccessToken } from '../../auth/api/web-session'
+import { apiFetch, apiRequest, getAccessToken, isBearerChallenge } from '@/features/auth'
 import type { FileItem, SearchGroup } from '@cloudhub/contracts'
 
-export interface FilePage {
-  items: FileItem[]
-  nextPageToken: string
-}
-
-export interface PendingMove {
-  retryId: string
-  sourceAccountId: string
-  sourceFileId: string
-  sourceFileName: string | null
-}
+import type { FilePage, PendingMove } from '../types'
 
 export const explorerApi = {
   listFiles: (

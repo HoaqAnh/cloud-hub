@@ -18,7 +18,7 @@ import {
 import type { Account, TransferTarget } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { explorerApi } from '../api/explorer-api'
-import { providerLabel } from '../../../shared/lib/format'
+import { providerLabel } from '@/shared/utils/format'
 
 interface TransferDialogProps {
   target: TransferTarget | null

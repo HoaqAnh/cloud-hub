@@ -2,21 +2,12 @@ import { useEffect } from 'react'
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Alert, AlertDescription, Button } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
-import { AppLayout } from './app-layout'
-import { useAuth } from '../features/auth/hooks/use-auth'
-import { LoginPage } from '../features/auth/components/login-page'
-import { useLocale } from '../shared/hooks/use-locale'
+import { AppLayout } from '../app-layout'
+import { useAuth } from '@/features/auth'
+import { LoginPage } from '../pages/login'
+import { useLocale } from '@/shared/hooks/use-locale'
 
-function LoadingPage({ label }: { label: string }) {
-  return (
-    <main className="grid min-h-screen place-items-center bg-[#f7f7fb]">
-      <div className="flex items-center gap-3 text-sm text-slate-500">
-        <span className="size-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
-        {label}
-      </div>
-    </main>
-  )
-}
+import { LoadingPage } from '@/shared/components/loading-page'
 
 function AuthErrorPage({ error, onRetry, t }: { error: Error; onRetry: () => void; t: Translate }) {
   return (

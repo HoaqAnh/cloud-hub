@@ -38,13 +38,13 @@ import {
   SelectValue,
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
-import { formatSize, providerLabel } from '../../../shared/lib/format'
+import { formatSize, providerLabel } from '@/shared/utils/format'
 import { explorerApi } from '../api/explorer-api'
 import { useExplorer } from '../hooks/use-explorer'
 import { FileActions } from './file-actions'
 import { TransferDialog } from './transfer-dialog'
 
-interface ExplorerPageProps {
+interface ExplorerContentProps {
   accounts: Account[]
   accountsLoading: boolean
   t: Translate
@@ -259,7 +259,7 @@ function EmptyState({
   )
 }
 
-export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps) {
+export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
   const state = useExplorer(accounts, t)
   const fileInput = useRef<HTMLInputElement>(null)
   const hasAppliedFilters =

@@ -19,26 +19,9 @@ Import Lodash helpers from `lodash-es`, for example `import { debounce } from 'l
 
 ## Structure
 
-```text
-apps/frontend/src/
-├── app/                    # Router, auth gate, and application shell
-├── features/
-│   ├── accounts/
-│   │   ├── api/             # Account and quota requests
-│   │   ├── hooks/           # Account query and mutations
-│   │   └── components/      # Dashboard and account cards
-│   ├── auth/                # Login/logout API, session hook, login screen
-│   └── explorer/            # File API, explorer state hook, file UI
-└── shared/                  # Locale state and small cross-feature helpers
+Route definitions and guards live in `src/app/router`. Login, Dashboard and Explorer have individual entries in `src/app/pages`. Dashboard and Explorer are loaded on demand.
 
-packages/
-├── api-client/              # Shared fetch client and typed API errors
-├── contracts/               # Shared frontend API/domain interfaces
-├── i18n/                    # English and Vietnamese dictionaries
-└── ui/                      # shadcn/ui components and Tailwind class helper
-```
-
-Feature-specific requests, state, and UI stay together under each feature's `api`, `hooks`, and `components` directories. Shared contracts, i18n, API transport, and shadcn/ui primitives live in workspace packages so other apps can reuse them.
+Use the `@/` alias for application source. Import features from `@/features/<name>` through their named public exports. Within a feature, import the implementing file directly. Feature types live in `types/`, while shared API types come from `@cloudhub/contracts`. Keep shared components, hooks, integrations and pure utilities under `shared/components`, `shared/hooks`, `shared/lib` and `shared/utils`. Workspace UI primitives live in `@cloudhub/ui`.
 
 ## UI components and styling
 

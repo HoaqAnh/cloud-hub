@@ -11,23 +11,8 @@ import {
   CardTitle,
   Progress,
 } from '@cloudhub/ui'
-import type { Account, StorageQuota } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
-import { formatSize, providerLabel } from '../../../shared/lib/format'
-
-interface DashboardPageProps {
-  accounts: Account[]
-  quotas: Record<string, StorageQuota>
-  quotaErrors: Record<string, string>
-  isLoading: boolean
-  error: Error | null
-  t: Translate
-  onRefresh: () => void
-  connecting: boolean
-  onConnect: (provider: string) => void
-  onDisconnect: (account: Account) => void
-  onBrowse: (account: Account) => void
-}
+import type { DashboardContentProps } from '../types'
+import { formatSize, providerLabel } from '@/shared/utils/format'
 
 const providers = [
   { id: 'google', label: 'connectGoogle' as const, color: 'bg-blue-50 text-blue-600', icon: Cloud },
@@ -69,7 +54,7 @@ function StatCard({
   )
 }
 
-export function DashboardPage({
+export function DashboardContent({
   accounts,
   quotas,
   quotaErrors,
@@ -81,7 +66,7 @@ export function DashboardPage({
   onConnect,
   onDisconnect,
   onBrowse,
-}: DashboardPageProps) {
+}: DashboardContentProps) {
   const navigate = useNavigate()
   const totalUsage = Object.values(quotas).reduce((sum, quota) => sum + quota.usage, 0)
   const connectedProviders = new Set(accounts.map((account) => account.provider)).size

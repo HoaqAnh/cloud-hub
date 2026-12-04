@@ -1,4 +1,4 @@
-import { apiRequest } from '../../auth/api/api-client'
+import { apiRequest } from '@/features/auth'
 import type { Account, StorageQuota } from '@cloudhub/contracts'
 
 export const accountsApi = {

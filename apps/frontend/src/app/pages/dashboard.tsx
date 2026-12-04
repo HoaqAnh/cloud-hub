@@ -1,16 +1,11 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
-import { accountsApi } from '../api/accounts-api'
+import { accountsApi, DashboardContent, useDashboardAccounts } from '@/features/accounts'
 import type { Account } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
-import { DashboardPage } from './dashboard-page'
-import { useDashboardAccounts } from '../hooks/use-accounts'
+import { useLocale } from '@/shared/hooks/use-locale'
 
-interface DashboardRouteProps {
-  t: Translate
-}
-
-export function DashboardRoute({ t }: DashboardRouteProps) {
+export default function DashboardPage() {
+  const { t } = useLocale()
   const navigate = useNavigate()
   const state = useDashboardAccounts()
   const search = useRouterState({ select: (router) => router.location.searchStr })
@@ -34,7 +29,7 @@ export function DashboardRoute({ t }: DashboardRouteProps) {
   }
 
   return (
-    <DashboardPage
+    <DashboardContent
       accounts={state.accounts}
       quotas={state.quotas}
       quotaErrors={state.quotaErrors}

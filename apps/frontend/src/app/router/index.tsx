@@ -7,10 +7,10 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { AppRoot } from './app-root'
-import { useLocale } from '../shared/hooks/use-locale'
+import { useLocale } from '@/shared/hooks/use-locale'
 
-const DashboardRouteView = lazy(() => import('./dashboard-route-view'))
-const ExplorerRouteView = lazy(() => import('./explorer-route-view'))
+const DashboardRouteView = lazy(() => import('../pages/dashboard'))
+const ExplorerRouteView = lazy(() => import('../pages/explorer'))
 
 function RouteLoading() {
   const { t } = useLocale()

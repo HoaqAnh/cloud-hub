@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Account, Breadcrumb, FileItem, TransferTarget } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
-import { providerLabel } from '../../../shared/lib/format'
-import { explorerApi, type PendingMove } from '../api/explorer-api'
+import { providerLabel } from '@/shared/utils/format'
+import { explorerApi } from '../api/explorer-api'
+
+import type { PendingMove } from '../types'
 
 const selectedAccountStorageKey = 'cloudhub:selected-account'
 
