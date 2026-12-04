@@ -1,59 +1,13 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { TooltipProvider } from '@cloudhub/ui'
 import { accountPreference } from '@/features/accounts/store/account-preference'
-import { initializeI18n } from '@/shared/lib/i18n'
-import { router as appRouter } from './routes'
+import { openPage } from '../../../test/render-route'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-
-async function openPage(path: string, accountIds: string[]) {
-  const calls = vi.fn(async (url: string) => {
-    if (url === '/api/auth/csrf')
-      return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' })
-    if (url === '/api/auth/refresh')
-      return Response.json({
-        accessToken: 'test',
-        expiresAt: new Date(Date.now() + 60000).toISOString(),
-      })
-    if (url === '/api/auth/me') return Response.json({ authenticated: true, username: 'Test' })
-    if (url === '/api/accounts')
-      return Response.json(
-        accountIds.map((id) => ({
-          id,
-          displayName: id,
-          provider: 'GOOGLE',
-          email: '',
-          status: 'ACTIVE',
-        })),
-      )
-    if (url.endsWith('/quota')) return Response.json({ usage: 1, limit: 10 })
-    if (url === '/api/transfers/pending') return Response.json([])
-    if (url.includes('/files?')) return Response.json({ items: [], nextPageToken: '' })
-    throw new Error('Unexpected request ' + url)
-  })
-  vi.stubGlobal('scrollTo', vi.fn())
-  vi.stubGlobal('fetch', calls)
-  const history = createMemoryHistory({ initialEntries: [path] })
-  const router = createRouter({ routeTree: appRouter.routeTree, history })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  await initializeI18n()
-  await router.load()
-  render(
-    <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-      </TooltipProvider>
-    </QueryClientProvider>,
-  )
-  return { calls, history }
-}
 
 it('opens the account chosen on Dashboard in Explorer', async () => {
   const { calls, history } = await openPage('/dashboard', ['Personal', 'Work'])
@@ -72,4 +26,51 @@ it('uses the first available account on a direct Explorer visit after a disconne
   expect(choice.getAttribute('aria-pressed')).toBe('true')
   expect(localStorage.getItem('cloudhub:selected-account')).toBe('Remaining')
   expect(calls.mock.calls.some(([url]) => url.endsWith('/quota'))).toBe(false)
+})
+
+it('copies a cross-account search result from Explorer', async () => {
+  const file = {
+    id: 'report',
+    name: 'Report.pdf',
+    type: 'FILE',
+    mimeType: 'application/pdf',
+    size: 10,
+    modifiedAt: null,
+    nativeDoc: false,
+    shortcut: false,
+    thumbnailUrl: null,
+    previewable: true,
+  }
+  const { calls } = await openPage('/explorer', ['Personal', 'Work'], (url) => {
+    if (url.startsWith('/api/search?')) {
+      const params = new URL(url, window.location.origin).searchParams
+      return Response.json({
+        groups: [
+          {
+            accountId: 'Work',
+            accountName: 'Work',
+            provider: 'GOOGLE',
+            status: 'ok',
+            items: params.get('q') === 'Report' ? [file] : [],
+          },
+        ],
+      })
+    }
+    if (url === '/api/transfers')
+      return Response.json({ copiedFile: file, moved: false, sourceFileId: file.id })
+  })
+  const input = await screen.findByRole('textbox', { name: 'Search files and folders' })
+  fireEvent.change(input, { target: { value: 'Report' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy Report.pdf' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const request = calls.mock.calls.find(([url]) => url === '/api/transfers')?.[1]
+  expect(request?.method).toBe('POST')
+  expect(JSON.parse(String(request?.body))).toEqual({
+    sourceAccountId: 'Work',
+    sourceFileId: 'report',
+    destinationAccountId: 'Personal',
+    destinationFolderId: null,
+    mode: 'COPY',
+  })
 })
