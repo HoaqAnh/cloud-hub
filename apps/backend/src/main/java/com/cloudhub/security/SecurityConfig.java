@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/login", "/dashboard", "/explorer",
                     "/assets/**", "/favicon.svg", "/icons.svg").permitAll()
+                .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs",
+                    "/v3/api-docs.yaml", "/v3/api-docs/swagger-config").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health", "/api/auth/csrf", "/api/auth/oidc/google", "/api/auth/extension/start").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/oauth/google/callback", "/api/oauth/dropbox/callback",
                     "/api/oauth/onedrive/callback").permitAll()

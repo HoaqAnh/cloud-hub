@@ -15,6 +15,8 @@ pnpm --filter frontend build
 
 The Vite development server proxies `/api` requests to `http://localhost:8080`.
 
+Import Lodash helpers from `lodash-es`, for example `import { debounce } from 'lodash-es'`.
+
 ## Structure
 
 ```text
