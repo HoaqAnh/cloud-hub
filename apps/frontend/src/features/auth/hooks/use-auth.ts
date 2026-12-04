@@ -14,10 +14,14 @@ export function useAuth() {
     refetchOnWindowFocus: false,
   })
 
-  useEffect(() => onSessionEnd(() => {
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authQueryKey[0] })
-    queryClient.setQueryData(authQueryKey, { authenticated: false })
-  }), [queryClient])
+  useEffect(
+    () =>
+      onSessionEnd(() => {
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authQueryKey[0] })
+        queryClient.setQueryData(authQueryKey, { authenticated: false })
+      }),
+    [queryClient],
+  )
 
   const logoutMutation = useMutation({ mutationFn: authApi.logout })
 

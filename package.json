@@ -9,6 +9,8 @@
   "scripts": {
     "build": "pnpm --filter frontend build",
     "lint": "pnpm --filter frontend lint",
+    "format": "pnpm --filter frontend format",
+    "format:check": "pnpm --filter frontend format:check",
     "test": "pnpm --filter frontend test"
   }
 }

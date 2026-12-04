@@ -14,12 +14,25 @@ afterEach(() => {
 })
 
 const folder = (id: string, name: string): FileItem => ({
-  id, name, type: 'FOLDER', mimeType: '', size: null, modifiedAt: null, shortcut: false,
-  shortcutTargetId: null, nativeDoc: false, thumbnailUrl: null, previewable: false,
+  id,
+  name,
+  type: 'FOLDER',
+  mimeType: '',
+  size: null,
+  modifiedAt: null,
+  shortcut: false,
+  shortcutTargetId: null,
+  nativeDoc: false,
+  thumbnailUrl: null,
+  previewable: false,
 })
 
 const accounts: Account[] = ['source', 'target', 'other'].map((id) => ({
-  id, provider: 'GOOGLE', displayName: id, email: '', status: 'ACTIVE',
+  id,
+  provider: 'GOOGLE',
+  displayName: id,
+  email: '',
+  status: 'ACTIVE',
 }))
 
 describe('transfer destination', () => {
@@ -33,7 +46,11 @@ describe('transfer destination', () => {
     const dialog = (account: string) => (
       <QueryClientProvider client={client}>
         <TransferDialog
-          target={{ mode: 'MOVE', sourceAccountId: 'source', file: { ...folder('file', 'Test file'), type: 'FILE' } }}
+          target={{
+            mode: 'MOVE',
+            sourceAccountId: 'source',
+            file: { ...folder('file', 'Test file'), type: 'FILE' },
+          }}
           accounts={accounts}
           destinationAccount={account}
           transferring={false}
@@ -49,7 +66,13 @@ describe('transfer destination', () => {
 
     const view = render(dialog('target'))
     fireEvent.click(await screen.findByRole('button', { name: 'moreFolders' }))
-    expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', undefined, 'page2', 'folder', 'name')
+    expect(explorerApi.listFiles).toHaveBeenLastCalledWith(
+      'target',
+      undefined,
+      'page2',
+      'folder',
+      'name',
+    )
     fireEvent.click(await screen.findByRole('button', { name: 'Second folder' }))
     expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', 'sub', '', 'folder', 'name')
     fireEvent.click(screen.getByRole('button', { name: 'move' }))

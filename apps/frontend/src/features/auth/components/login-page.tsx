@@ -13,9 +13,17 @@ export function LoginPage({ t, error }: { t: Translate; error?: string }) {
           <span className="text-lg font-semibold tracking-tight">CloudHub</span>
         </div>
         <div className="relative mx-auto flex max-w-lg flex-col items-center text-center">
-          <img src={heroImage} alt="" className="mb-12 w-64 object-contain drop-shadow-[0_24px_70px_rgba(139,92,246,0.18)]" />
-          <p className="text-sm font-medium uppercase tracking-[0.24em] text-violet-300">One space. Every cloud.</p>
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">Your files, beautifully in sync.</h1>
+          <img
+            src={heroImage}
+            alt=""
+            className="mb-12 w-64 object-contain drop-shadow-[0_24px_70px_rgba(139,92,246,0.18)]"
+          />
+          <p className="text-sm font-medium uppercase tracking-[0.24em] text-violet-300">
+            One space. Every cloud.
+          </p>
+          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">
+            Your files, beautifully in sync.
+          </h1>
           <p className="mt-4 max-w-sm text-base leading-7 text-slate-400">
             Bring your cloud storage together and keep your digital workspace in order.
           </p>
@@ -38,7 +46,10 @@ export function LoginPage({ t, error }: { t: Translate; error?: string }) {
           </div>
 
           {error && (
-            <Alert variant="destructive" className="mb-5 border-rose-400/20 bg-rose-400/10 text-rose-200">
+            <Alert
+              variant="destructive"
+              className="mb-5 border-rose-400/20 bg-rose-400/10 text-rose-200"
+            >
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}

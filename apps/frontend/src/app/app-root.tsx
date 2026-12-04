@@ -18,15 +18,7 @@ function LoadingPage({ label }: { label: string }) {
   )
 }
 
-function AuthErrorPage({
-  error,
-  onRetry,
-  t,
-}: {
-  error: Error
-  onRetry: () => void
-  t: Translate
-}) {
+function AuthErrorPage({ error, onRetry, t }: { error: Error; onRetry: () => void; t: Translate }) {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f7f7fb] px-6">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
