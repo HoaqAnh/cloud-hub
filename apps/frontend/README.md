@@ -23,6 +23,10 @@ Route definitions and guards live in `src/app/router`. Login, Dashboard and Expl
 
 Use the `@/` alias for application source. Import features from `@/features/<name>` through their named public exports. Within a feature, import the implementing file directly. Feature types live in `types/`, while shared API types come from `@cloudhub/contracts`. Keep shared components, hooks, integrations and pure utilities under `shared/components`, `shared/hooks`, `shared/lib` and `shared/utils`. Workspace UI primitives live in `@cloudhub/ui`.
 
+## State ownership
+
+TanStack Query owns remote account, quota and file data. The accounts feature uses Zustand for the selected account shared between Dashboard and Explorer. It restores the existing plain-text preference at startup. Explorer falls back to the first connected account when the saved account disappears and keeps the preference while the list is loading or empty. Session credentials stay in auth. Keep transient UI state in local hooks.
+
 ## UI components and styling
 
 Use the shadcn/ui CLI to add primitives to the shared package:

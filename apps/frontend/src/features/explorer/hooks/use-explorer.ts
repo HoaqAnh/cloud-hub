@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { Account, Breadcrumb, FileItem } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
@@ -7,12 +7,10 @@ import { explorerApi } from '../api/explorer-api'
 import { useTransfers } from './use-transfers'
 import { useExplorerListing } from './use-explorer-listing'
 
-const selectedAccountStorageKey = 'cloudhub:selected-account'
+import { useAccountSelection } from '@/features/accounts'
 
 export function useExplorer(accounts: Account[], t: Translate) {
-  const [selectedAccountId, setSelectedAccountId] = useState(() =>
-    window.localStorage.getItem(selectedAccountStorageKey),
-  )
+  const { activeAccountId, selectedAccount, select } = useAccountSelection(accounts)
   const [folderId, setFolderId] = useState<string>()
   const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>(() => [{ name: t('myDrive') }])
   const [view, setView] = useState<'grid' | 'list'>('list')
@@ -20,20 +18,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
-  const activeAccountId = useMemo(() => {
-    if (selectedAccountId && accounts.some((account) => account.id === selectedAccountId)) {
-      return selectedAccountId
-    }
-    return accounts[0]?.id ?? null
-  }, [accounts, selectedAccountId])
-
-  const selectedAccount = accounts.find((account) => account.id === activeAccountId) ?? null
   const selectedCapabilities = selectedAccount?.capabilities
-
-  useEffect(() => {
-    if (!activeAccountId) return
-    window.localStorage.setItem(selectedAccountStorageKey, activeAccountId)
-  }, [activeAccountId])
 
   const listing = useExplorerListing(accounts, activeAccountId, folderId)
   const { refreshFiles } = listing
@@ -41,7 +26,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
 
   function selectAccount(accountId: string) {
     const account = accounts.find((item) => item.id === accountId)
-    setSelectedAccountId(accountId)
+    select(accountId)
     setFolderId(undefined)
     setBreadcrumbs([
       { name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') },

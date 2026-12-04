@@ -5,8 +5,11 @@ import { useDashboardAccounts } from './use-accounts'
 import type { Account } from '@cloudhub/contracts'
 import { useLocale } from '@/shared/hooks/use-locale'
 
+import { useSelectAccount } from './use-account-selection'
+
 export function useDashboard() {
   const { t } = useLocale()
+  const selectAccount = useSelectAccount()
   const navigate = useNavigate()
   const state = useDashboardAccounts()
   const search = useRouterState({ select: (router) => router.location.searchStr })
@@ -25,7 +28,7 @@ export function useDashboard() {
   }
 
   function browse(account: Account) {
-    window.localStorage.setItem('cloudhub:selected-account', account.id)
+    selectAccount(account.id)
     void navigate({ to: '/explorer' })
   }
 
