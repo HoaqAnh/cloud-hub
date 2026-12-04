@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Account, Breadcrumb, FileItem, TransferTarget } from '@cloudhub/contracts'
+import type { Account, Breadcrumb, FileItem } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { explorerApi } from '../api/explorer-api'
 
-import type { PendingMove } from '../types'
+import { useTransfers } from './use-transfers'
+import { useExplorerListing } from './use-explorer-listing'
 
 const selectedAccountStorageKey = 'cloudhub:selected-account'
 
@@ -20,27 +20,6 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [fileType, setFileType] = useState('all')
-  const [sort, setSort] = useState('name')
-  const [providerFilter, setProviderFilter] = useState('all')
-  const [transferTarget, setTransferTarget] = useState<TransferTarget | null>(null)
-  const [transferDestinationAccount, setTransferDestinationAccount] = useState('')
-  const [transferring, setTransferring] = useState(false)
-  const [partialMove, setPartialMove] = useState<{ retryId: string; fileName: string } | null>(null)
-  const [transferError, setTransferError] = useState('')
-  const queryClient = useQueryClient()
-  const pendingMovesKey = ['pending-moves', accounts.map((account) => account.id).sort()]
-  const pendingMoves = useQuery({
-    queryKey: pendingMovesKey,
-    queryFn: explorerApi.listPendingMoves,
-    enabled: accounts.length > 0,
-  })
-  const pendingMoveRetry = useMutation({
-    mutationFn: finishPendingMove,
-    onSuccess: refreshFiles,
-  })
-
   const activeAccountId = useMemo(() => {
     if (selectedAccountId && accounts.some((account) => account.id === selectedAccountId)) {
       return selectedAccountId
@@ -56,41 +35,9 @@ export function useExplorer(accounts: Account[], t: Translate) {
     window.localStorage.setItem(selectedAccountStorageKey, activeAccountId)
   }, [activeAccountId])
 
-  const term = searchQuery.trim()
-  const [debouncedTerm, setDebouncedTerm] = useState('')
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedTerm(term), 250)
-    return () => window.clearTimeout(timer)
-  }, [term])
-
-  const folder = useInfiniteQuery({
-    queryKey: ['explorer', 'folder', activeAccountId, folderId, fileType, sort],
-    enabled: !!activeAccountId && !term,
-    initialPageParam: '',
-    queryFn: ({ pageParam }) =>
-      explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
-    getNextPageParam: (page) => page.nextPageToken || undefined,
-  })
-  const search = useQuery({
-    queryKey: [
-      'explorer',
-      'search',
-      accounts.map((account) => account.id).sort(),
-      term,
-      fileType,
-      sort,
-      providerFilter,
-    ],
-    enabled: !!activeAccountId && !!term && term === debouncedTerm,
-    queryFn: () => explorerApi.search(term, fileType, sort, providerFilter),
-  })
-  const searchGroups = term ? (search.data?.groups ?? []) : []
-  const files = term
-    ? searchGroups.flatMap((group) =>
-        group.items.map((item) => ({ ...item, accountId: group.accountId })),
-      )
-    : (folder.data?.pages.flatMap((page) => page.items) ?? [])
-  const currentQuery = term ? search : folder
+  const listing = useExplorerListing(accounts, activeAccountId, folderId)
+  const { refreshFiles } = listing
+  const transfers = useTransfers(accounts, activeAccountId, t, refreshFiles)
 
   function selectAccount(accountId: string) {
     const account = accounts.find((item) => item.id === accountId)
@@ -99,7 +46,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setBreadcrumbs([
       { name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') },
     ])
-    setSearchQuery('')
+    listing.setSearchQuery('')
   }
 
   function navigateFolder(file: FileItem) {
@@ -204,57 +151,6 @@ export function useExplorer(accounts: Account[], t: Translate) {
     }
   }
 
-  function openTransfer(file: FileItem, mode: 'COPY' | 'MOVE') {
-    const sourceAccountId = file.accountId ?? activeAccountId
-    if (!sourceAccountId) return
-    const destination = accounts.find(
-      (account) => account.id !== sourceAccountId && account.capabilities?.upload !== false,
-    )
-    setPartialMove(null)
-    setTransferError('')
-    setTransferTarget({ file, mode, sourceAccountId })
-    setTransferDestinationAccount(destination?.id ?? '')
-  }
-
-  async function transferFile(destinationFolderId?: string) {
-    if (!transferTarget || !transferDestinationAccount) return
-    setTransferring(true)
-    setTransferError('')
-    try {
-      if (partialMove) {
-        await finishPendingMove(partialMove.retryId)
-      } else {
-        const result = await explorerApi.transfer({
-          sourceAccountId: transferTarget.sourceAccountId,
-          sourceFileId: transferTarget.file.id,
-          destinationAccountId: transferDestinationAccount,
-          destinationFolderId: destinationFolderId ?? null,
-          mode: transferTarget.mode,
-        })
-        if (result.retryId) {
-          setPartialMove({ retryId: result.retryId, fileName: result.copiedFile.name })
-          void queryClient.invalidateQueries({ queryKey: pendingMovesKey })
-          return
-        }
-      }
-      setPartialMove(null)
-      setTransferTarget(null)
-      await refreshFiles()
-    } catch (reason) {
-      setTransferError(reason instanceof Error ? reason.message : t('error'))
-    } finally {
-      setTransferring(false)
-    }
-  }
-
-  async function finishPendingMove(retryId: string) {
-    await explorerApi.retryMove(retryId)
-    queryClient.setQueryData<PendingMove[]>(pendingMovesKey, (current) =>
-      current?.filter((move) => move.retryId !== retryId),
-    )
-    void queryClient.invalidateQueries({ queryKey: pendingMovesKey })
-  }
-
   async function uploadFile(file: File | undefined) {
     if (!file || !activeAccountId) return
     setUploading(true)
@@ -271,23 +167,9 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   function refresh() {
-    if (accounts.length) void pendingMoves.refetch()
+    transfers.refreshPending()
     setError('')
     void refreshFiles()
-  }
-
-  function refreshFiles() {
-    return queryClient.invalidateQueries({ queryKey: ['explorer'] })
-  }
-
-  function clearFilters() {
-    setSearchQuery('')
-    setFileType('all')
-    setProviderFilter('all')
-  }
-
-  function loadMore() {
-    if (!term && folder.hasNextPage && !folder.isFetching) void folder.fetchNextPage()
   }
 
   function confirmCreateFolder() {
@@ -320,47 +202,23 @@ export function useExplorer(accounts: Account[], t: Translate) {
     selectedCapabilities,
     folderId,
     breadcrumbs,
-    files: activeAccountId ? files : [],
-    nextPageToken: term ? '' : folder.data?.pages.at(-1)?.nextPageToken,
+    ...listing,
+    ...transfers,
     view,
     setView,
-    error: error || currentQuery.error?.message || '',
-    loading:
-      loading || (!!activeAccountId && (currentQuery.isFetching || (!!term && search.isPending))),
+    error: error || listing.error,
+    loading: loading || listing.loading,
     uploading,
     uploadProgress,
-    searchQuery,
-    setSearchQuery,
-    fileType,
-    setFileType,
-    sort,
-    setSort,
-    providerFilter,
-    setProviderFilter,
-    searchGroups,
-    transferTarget,
-    setTransferTarget,
-    transferDestinationAccount,
-    setTransferDestinationAccount,
-    transferring,
-    partialMove,
-    transferError,
-    pendingMoves: pendingMoves.data ?? [],
-    pendingMovesError: pendingMoves.isError,
-    pendingMoveRetry,
     selectAccount,
     navigateFolder,
     navigateBreadcrumb,
     downloadFile,
     previewFile,
     refresh,
-    clearFilters,
-    loadMore,
     uploadFile,
     confirmCreateFolder,
     confirmRename,
     confirmTrash,
-    openTransfer,
-    transferFile,
   }
 }

@@ -1,18 +1,11 @@
-import {
-  Bell,
-  ChevronDown,
-  Cloud,
-  Files,
-  LayoutDashboard,
-  Languages,
-  LogOut,
-  Search,
-} from 'lucide-react'
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Bell, ChevronDown, Cloud, Languages, LogOut, Search } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { Alert, AlertDescription, Avatar, AvatarFallback, Button, Separator } from '@cloudhub/ui'
 import type { AuthUser } from '@cloudhub/contracts'
 import type { Locale, Translate } from '@cloudhub/i18n'
 import type { ReactNode } from 'react'
+
+import { useAppLayout } from './use-app-layout'
 
 interface AppLayoutProps {
   user: AuthUser
@@ -25,11 +18,6 @@ interface AppLayoutProps {
   children: ReactNode
 }
 
-const navigation = [
-  { to: '/dashboard' as const, label: 'dashboard' as const, icon: LayoutDashboard },
-  { to: '/explorer' as const, label: 'explorer' as const, icon: Files },
-]
-
 export function AppLayout({
   user,
   locale,
@@ -40,8 +28,7 @@ export function AppLayout({
   logoutError,
   children,
 }: AppLayoutProps) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const username = user.username || 'CloudHub user'
+  const { username, initials, toggleLocale, links } = useAppLayout(user, locale, onChangeLocale)
 
   return (
     <div className="min-h-screen bg-[#f7f7fb] text-slate-900">
@@ -63,24 +50,21 @@ export function AppLayout({
           {t('workspace')}
         </div>
         <nav className="mt-3 space-y-1">
-          {navigation.map(({ to, label, icon: Icon }) => {
-            const active = pathname === to
-            return (
-              <Link
-                key={to}
-                to={to}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-violet-500/15 text-violet-200'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                <Icon className={`size-4.5 ${active ? 'text-violet-300' : ''}`} />
-                {t(label)}
-              </Link>
-            )
-          })}
+          {links.map(({ to, label, icon: Icon, active }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+                active
+                  ? 'bg-violet-500/15 text-violet-200'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <Icon className={`size-4.5 ${active ? 'text-violet-300' : ''}`} />
+              {t(label)}
+            </Link>
+          ))}
         </nav>
 
         <div className="mt-auto rounded-2xl border border-white/10 bg-white/4 p-4">
@@ -108,7 +92,7 @@ export function AppLayout({
             variant="ghost"
             size="icon"
             aria-label={locale === 'en' ? t('switchToVietnamese') : t('switchToEnglish')}
-            onClick={() => onChangeLocale(locale === 'en' ? 'vi' : 'en')}
+            onClick={toggleLocale}
             className="size-9 text-slate-500 hover:bg-violet-50 hover:text-violet-700"
           >
             <Languages className="size-4" />
@@ -124,7 +108,7 @@ export function AppLayout({
           <Separator orientation="vertical" className="mx-1 hidden h-7 sm:block" />
           <Avatar className="size-8 border border-violet-100">
             <AvatarFallback className="bg-violet-100 text-xs font-semibold text-violet-700">
-              {username.slice(0, 2).toUpperCase()}
+              {initials}
             </AvatarFallback>
           </Avatar>
           <div className="hidden min-w-0 sm:block">
@@ -146,22 +130,19 @@ export function AppLayout({
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white px-4 py-2 lg:hidden">
-        {navigation.map(({ to, label, icon: Icon }) => {
-          const active = pathname === to
-          return (
-            <Link
-              key={to}
-              to={to}
-              aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-xs font-medium ${
-                active ? 'text-violet-700' : 'text-slate-500'
-              }`}
-            >
-              <Icon className="size-5" />
-              {t(label)}
-            </Link>
-          )
-        })}
+        {links.map(({ to, label, icon: Icon, active }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={active ? 'page' : undefined}
+            className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-xs font-medium ${
+              active ? 'text-violet-700' : 'text-slate-500'
+            }`}
+          >
+            <Icon className="size-5" />
+            {t(label)}
+          </Link>
+        ))}
       </nav>
 
       <main

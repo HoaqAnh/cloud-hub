@@ -81,3 +81,42 @@ it.each(['rename', 'trash'] as const)(
     expect(result.current.searchGroups).toEqual([])
   },
 )
+
+it('uploads into the open folder and copies the selected file to the chosen destination', async () => {
+  const other = { ...accounts[0], id: 'other' }
+  const folder: FileItem = { ...file, id: 'folder', type: 'FOLDER' }
+  vi.spyOn(explorerApi, 'listPendingMoves').mockResolvedValue([])
+  vi.spyOn(explorerApi, 'listFiles').mockImplementation(async (_, parent) => ({
+    items: [parent ? file : folder],
+    nextPageToken: '',
+  }))
+  vi.spyOn(explorerApi, 'upload').mockResolvedValue(undefined)
+  vi.spyOn(explorerApi, 'transfer').mockResolvedValue({
+    copiedFile: file,
+    moved: false,
+    sourceFileId: file.id,
+  })
+  const client = new QueryClient()
+  const { result } = renderHook(() => useExplorer([...accounts, other], (key) => key), {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  await waitFor(() => expect(result.current.files[0]).toEqual(folder))
+  act(() => result.current.navigateFolder(folder))
+  await waitFor(() => expect(result.current.files[0]).toEqual(file))
+  const upload = new File(['content'], 'upload.txt')
+  await act(() => result.current.uploadFile(upload))
+  expect(explorerApi.upload).toHaveBeenCalledWith('one', 'folder', upload, expect.any(Function))
+  act(() => result.current.openTransfer(file, 'COPY'))
+  expect(result.current.transferDestinationAccount).toBe('other')
+  await act(() => result.current.transferFile('target-folder'))
+  expect(explorerApi.transfer).toHaveBeenCalledWith({
+    sourceAccountId: 'one',
+    sourceFileId: file.id,
+    destinationAccountId: 'other',
+    destinationFolderId: 'target-folder',
+    mode: 'COPY',
+  })
+  expect(result.current.transferTarget).toBeNull()
+})

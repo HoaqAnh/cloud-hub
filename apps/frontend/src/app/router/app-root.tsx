@@ -1,11 +1,9 @@
-import { useEffect } from 'react'
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { useRouteSession } from './use-route-session'
+import { Outlet } from '@tanstack/react-router'
 import { Alert, AlertDescription, Button } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { AppLayout } from '../app-layout'
-import { useAuth } from '@/features/auth'
 import { LoginPage } from '../pages/login'
-import { useLocale } from '@/shared/hooks/use-locale'
 
 import { LoadingPage } from '@/shared/components/loading-page'
 
@@ -26,34 +24,15 @@ function AuthErrorPage({ error, onRetry, t }: { error: Error; onRetry: () => voi
 }
 
 export function AppRoot() {
-  const auth = useAuth()
-  const locale = useLocale()
-  const navigate = useNavigate()
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const search = useRouterState({ select: (state) => state.location.searchStr })
-
-  useEffect(() => {
-    if (auth.user?.authenticated && pathname === '/login') {
-      void navigate({ to: '/dashboard', replace: true })
-    } else if (auth.user && !auth.user.authenticated && pathname !== '/login') {
-      void navigate({ to: '/login', replace: true })
-    }
-  }, [auth.user, navigate, pathname])
-
+  const { auth, locale, redirecting, retry, loginError } = useRouteSession()
   if (auth.isLoading) return <LoadingPage label={locale.t('loadingCloudHub')} />
   if (auth.error) {
-    return <AuthErrorPage error={auth.error} onRetry={() => void auth.retry()} t={locale.t} />
+    return <AuthErrorPage error={auth.error} onRetry={retry} t={locale.t} />
   }
   if (!auth.user?.authenticated) {
-    const oidcResult = pathname === '/login' ? new URLSearchParams(search).get('oidc') : null
-    const errors = new Map([
-      ['failed', locale.t('googleSignInFailed')],
-      ['unavailable', locale.t('googleSignInUnavailable')],
-      ['success', locale.t('googleSignInSessionExpired')],
-    ])
-    return <LoginPage t={locale.t} error={oidcResult ? errors.get(oidcResult) : undefined} />
+    return <LoginPage t={locale.t} error={loginError} />
   }
-  if (pathname === '/login') return <LoadingPage label={locale.t('loadingCloudHub')} />
+  if (redirecting) return <LoadingPage label={locale.t('loadingCloudHub')} />
 
   return (
     <AppLayout

@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowRightLeft, Copy } from 'lucide-react'
 import {
   Button,
@@ -15,40 +13,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@cloudhub/ui'
-import type { Account, TransferTarget } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
-import { explorerApi } from '../api/explorer-api'
-import { providerLabel } from '@/shared/utils/format'
+import type { TransferDialogProps, DestinationFolderProps } from '../types'
+import { useTransferDialog } from '../hooks/use-transfer-dialog'
+import { useDestinationFolders } from '../hooks/use-destination-folders'
 
-interface TransferDialogProps {
-  target: TransferTarget | null
-  accounts: Account[]
-  destinationAccount: string
-  transferring: boolean
-  partialMove: { fileName: string } | null
-  error: string
-  t: Translate
-  onOpenChange: (open: boolean) => void
-  onDestinationAccountChange: (accountId: string) => void
-  onTransfer: (folderId?: string) => void
-}
-
-export function TransferDialog({
-  target,
-  accounts,
-  destinationAccount,
-  transferring,
-  partialMove,
-  error,
-  t,
-  onOpenChange,
-  onDestinationAccountChange,
-  onTransfer,
-}: TransferDialogProps) {
-  const destinations = accounts.filter(
-    (account) => account.id !== target?.sourceAccountId && account.capabilities?.upload !== false,
-  )
-
+export function TransferDialog(props: TransferDialogProps) {
+  const {
+    target,
+    destinationAccount,
+    transferring,
+    partialMove,
+    error,
+    t,
+    onOpenChange,
+    onDestinationAccountChange,
+    onTransfer,
+  } = props
+  const { destinations, cancel, filesLabel } = useTransferDialog(props)
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent className="border-slate-200 bg-white text-slate-900 sm:max-w-md">
@@ -61,7 +42,7 @@ export function TransferDialog({
             )}
           </div>
           <DialogTitle>
-            {target?.mode === 'COPY' ? t('copy') : t('move')} {t('files').toLowerCase()}
+            {target?.mode === 'COPY' ? t('copy') : t('move')} {filesLabel}
           </DialogTitle>
           <DialogDescription className="truncate text-slate-500">
             {target?.file.name}
@@ -72,7 +53,7 @@ export function TransferDialog({
           <label className="block space-y-2 text-sm font-medium">
             {t('destinationAccount')}
             <Select
-              disabled={transferring || Boolean(partialMove)}
+              disabled={transferring || !!partialMove}
               value={destinationAccount}
               onValueChange={onDestinationAccountChange}
             >
@@ -86,7 +67,7 @@ export function TransferDialog({
                     value={account.id}
                     className="focus:bg-violet-50 focus:text-violet-800"
                   >
-                    {account.displayName} · {providerLabel(account.provider)}
+                    {account.displayName} · {account.providerLabel}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -102,7 +83,7 @@ export function TransferDialog({
             pending={transferring}
             partialMove={partialMove}
             error={error}
-            onCancel={() => onOpenChange(false)}
+            onCancel={cancel}
             onTransfer={onTransfer}
             t={t}
           />
@@ -112,39 +93,10 @@ export function TransferDialog({
   )
 }
 
-function DestinationFolders({
-  accountId,
-  mode,
-  pending,
-  partialMove,
-  error,
-  onCancel,
-  onTransfer,
-  t,
-}: {
-  accountId: string
-  mode: 'COPY' | 'MOVE'
-  pending: boolean
-  partialMove: { fileName: string } | null
-  error: string
-  onCancel: () => void
-  onTransfer: (folderId?: string) => void
-  t: Translate
-}) {
-  const [path, setPath] = useState<{ id: string; name: string }[]>([])
-  const folder = path.at(-1)
-  const folderPath = [t('root'), ...path.map((item) => item.name)].join(' / ')
-  const folders = useInfiniteQuery({
-    queryKey: ['transfer-folders', accountId, folder?.id],
-    enabled: Boolean(accountId) && !partialMove,
-    initialPageParam: '',
-    queryFn: ({ pageParam }) =>
-      explorerApi.listFiles(accountId, folder?.id, pageParam, 'folder', 'name'),
-    getNextPageParam: (page) => page.nextPageToken || undefined,
-  })
-  const items =
-    folders.data?.pages.flatMap((page) => page.items.filter((item) => item.type === 'FOLDER')) ?? []
-
+function DestinationFolders(props: DestinationFolderProps) {
+  const { accountId, mode, pending, partialMove, error, onCancel, t } = props
+  const { folder, folderPath, folders, items, up, more, retry, transfer } =
+    useDestinationFolders(props)
   return (
     <>
       {accountId && !partialMove && (
@@ -153,13 +105,7 @@ function DestinationFolders({
             {t('destinationFolder')}: {folderPath}
           </p>
           {folder && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => setPath(path.slice(0, -1))}
-            >
+            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={up}>
               {t('parentFolder')}
             </Button>
           )}
@@ -171,7 +117,7 @@ function DestinationFolders({
                 variant="ghost"
                 className="w-full justify-start"
                 disabled={pending}
-                onClick={() => setPath([...path, { id: item.id, name: item.name }])}
+                onClick={item.open}
               >
                 {item.name}
               </Button>
@@ -181,14 +127,7 @@ function DestinationFolders({
           {folders.isError && (
             <div role="alert">
               {t('error')}{' '}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  void (folders.isFetchNextPageError ? folders.fetchNextPage() : folders.refetch())
-                }
-              >
+              <Button type="button" variant="outline" size="sm" onClick={retry}>
                 {t('tryAgain')}
               </Button>
             </div>
@@ -198,7 +137,7 @@ function DestinationFolders({
               type="button"
               variant="outline"
               disabled={folders.isFetching || pending}
-              onClick={() => void folders.fetchNextPage()}
+              onClick={more}
             >
               {folders.isFetching ? t('loading') : t('moreFolders')}
             </Button>
@@ -228,7 +167,7 @@ function DestinationFolders({
         <Button
           type="button"
           disabled={pending || !accountId}
-          onClick={() => onTransfer(folder?.id)}
+          onClick={transfer}
           className="bg-violet-600 text-white hover:bg-violet-700"
         >
           {pending
