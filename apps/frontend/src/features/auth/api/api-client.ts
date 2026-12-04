@@ -1,5 +1,5 @@
 import { readApiError } from '@cloudhub/api-client'
-import { getAccessToken } from '../features/auth/api/web-session'
+import { getAccessToken } from './web-session'
 
 export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers)

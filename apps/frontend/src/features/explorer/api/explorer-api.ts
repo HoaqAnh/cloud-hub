@@ -1,5 +1,5 @@
 import { ApiError } from '@cloudhub/api-client'
-import { apiFetch, apiRequest, isBearerChallenge } from '../../../shared/api-client'
+import { apiFetch, apiRequest, isBearerChallenge } from '../../auth/api/api-client'
 import { getAccessToken } from '../../auth/api/web-session'
 import type { FileItem, SearchGroup } from '@cloudhub/contracts'
 
