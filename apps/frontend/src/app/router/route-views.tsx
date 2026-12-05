@@ -5,8 +5,8 @@ import { DashboardRouteView, ExplorerRouteView } from './lazy-pages'
 function RouteLoading() {
   const { t } = useLocale()
   return (
-    <div className="flex items-center justify-center gap-2 py-20 text-sm text-slate-500">
-      <span className="size-4 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600" />
+    <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
+      <span className="size-4 animate-spin rounded-full border-2 border-border border-t-primary" />
       {t('loading')}...
     </div>
   )

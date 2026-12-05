@@ -49,8 +49,8 @@ interface ExplorerContentProps {
 function FileName({ file }: { file: FileEntry }) {
   return (
     <span className="min-w-0">
-      <span className="block truncate text-sm font-medium text-slate-800">{file.displayName}</span>
-      <span className="mt-1 block text-xs text-slate-400">
+      <span className="block truncate text-sm font-medium text-foreground">{file.displayName}</span>
+      <span className="mt-1 block text-xs text-muted-foreground">
         {file.detail} · {file.updated}
       </span>
     </span>
@@ -59,19 +59,23 @@ function FileName({ file }: { file: FileEntry }) {
 
 function FileRow({ file }: { file: FileEntry }) {
   return (
-    <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-0 hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
+    <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
       <button onClick={file.open} className="flex min-w-0 items-center gap-3 text-left">
         <span
           className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-            file.isFolder ? 'bg-violet-50 text-violet-600' : 'bg-slate-100 text-slate-500'
+            file.isFolder
+              ? 'bg-peach-surface text-peach-foreground'
+              : 'bg-muted text-muted-foreground'
           }`}
         >
           <file.Icon className="size-4.5" />
         </span>
         <FileName file={file} />
       </button>
-      <span className="hidden text-xs text-slate-500 md:block">{file.updated}</span>
-      <span className="hidden text-xs text-slate-500 md:block">{file.size}</span>
+      <span className="hidden text-xs text-muted-foreground md:block">{file.updated}</span>
+      <span className="hidden text-xs text-muted-foreground tabular-nums md:block">
+        {file.size}
+      </span>
       <span className="flex justify-end">
         <FileActions file={file} />
       </span>
@@ -101,14 +105,18 @@ function FileThumbnail({
 }
 
 function FileCard({ file }: { file: FileEntry }) {
-  const icon = (
-    <file.Icon className={`size-9 ${file.isFolder ? 'text-violet-500' : 'text-slate-400'}`} />
-  )
+  const icon = <file.Icon className="size-9" />
 
   return (
-    <Card className="group overflow-hidden border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
+    <Card className="group overflow-hidden transition-colors hover:border-primary/50">
       <button onClick={file.open} className="block w-full p-3 text-left">
-        <span className="grid aspect-[1.65] place-items-center overflow-hidden rounded-xl bg-slate-50">
+        <span
+          className={`grid aspect-[1.65] place-items-center overflow-hidden rounded-xl ${
+            file.isFolder
+              ? 'bg-peach-surface text-peach-foreground'
+              : 'bg-muted text-muted-foreground'
+          }`}
+        >
           {file.thumbnailUrl && file.accountId ? (
             <FileThumbnail
               key={file.key}
@@ -144,16 +152,16 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-violet-50 text-violet-600">
+      <span className="grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
         {hasAccount ? <Folder className="size-7" /> : <Cloud className="size-7" />}
       </span>
-      <p className="mt-4 text-sm font-medium text-slate-800">{message}</p>
+      <p className="mt-4 text-sm font-medium text-foreground">{message}</p>
       {onClearFilters && (
         <Button
           variant="outline"
           size="sm"
           onClick={onClearFilters}
-          className="mt-4 border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          className="mt-4 border-border bg-card text-foreground hover:bg-muted"
         >
           {t('clearFilters')}
         </Button>
@@ -168,14 +176,14 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
         <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-violet-700">
-            <span className="size-1.5 rounded-full bg-violet-500" />
+          <div className="flex items-center gap-2 text-sm font-medium text-accent-foreground">
+            <span className="size-1.5 rounded-full bg-primary" />
             {t('workspaceLabel')}
           </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[2rem]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
             {t('allFiles')}
           </h1>
-          <p className="mt-2 text-sm text-slate-500">{t('browseAndOrganize')}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('browseAndOrganize')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -188,7 +196,6 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             variant="outline"
             onClick={state.confirmCreateFolder}
             disabled={!state.activeAccountId || state.selectedCapabilities?.createFolder === false}
-            className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Plus className="size-4" />
             {t('newFolder')}
@@ -201,16 +208,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               state.uploading ||
               state.selectedCapabilities?.upload === false
             }
-            className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Upload className="size-4" />
             {t('upload')}
           </Button>
-          <Button
-            onClick={state.refresh}
-            disabled={!state.activeAccountId || state.loading}
-            className="bg-violet-600 text-white hover:bg-violet-700"
-          >
+          <Button onClick={state.refresh} disabled={!state.activeAccountId || state.loading}>
             <RefreshCw className={`size-4 ${state.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
           </Button>
@@ -231,23 +233,23 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               aria-pressed={account.selected}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
                 account.selected
-                  ? 'border-violet-200 bg-violet-50 text-violet-800'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/40'
+                  ? 'border-border bg-accent text-accent-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:bg-accent'
               }`}
             >
               <HardDrive className="size-4" />
               <span>{account.displayName}</span>
               <Badge
                 variant="secondary"
-                className="rounded-full bg-white px-2 py-0 text-[10px] text-slate-500"
+                className="rounded-full bg-card px-2 py-0 text-xs text-muted-foreground"
               >
                 {account.providerLabel}
               </Badge>
-              {account.selected && <Check className="size-3.5 text-violet-600" />}
+              {account.selected && <Check className="size-3.5 text-accent-foreground" />}
             </button>
           ))}
         {!accountsLoading && accounts.length === 0 && (
-          <p className="text-sm text-slate-500">{t('noProviderHint')}</p>
+          <p className="text-sm text-muted-foreground">{t('noProviderHint')}</p>
         )}
       </div>
 
@@ -288,28 +290,28 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <Card className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row">
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-border p-4 xl:flex-row">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={state.searchQuery}
               onChange={state.searchChanged}
               onKeyDown={state.handleSearchKeyDown}
               aria-label={t('search')}
               placeholder={t('search')}
-              className="h-10 border-slate-200 bg-slate-50/70 pl-9 focus-visible:border-violet-400 focus-visible:ring-violet-400"
+              className="h-10 border-border bg-muted pl-9 focus-visible:border-ring focus-visible:ring-ring"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex">
             <Select value={state.fileType} onValueChange={state.setFileType}>
               <SelectTrigger
                 aria-label={t('filterByType')}
-                className="h-10 w-full min-w-32 border-slate-200 bg-white text-slate-700 focus-visible:border-violet-400 focus-visible:ring-violet-400"
+                className="h-10 w-full min-w-32 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-slate-200 bg-white text-slate-700">
+              <SelectContent>
                 <SelectItem value="all">{t('allTypes')}</SelectItem>
                 <SelectItem value="folder">{t('folders')}</SelectItem>
                 <SelectItem value="image">{t('images')}</SelectItem>
@@ -320,12 +322,12 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.sort} onValueChange={state.setSort}>
               <SelectTrigger
                 aria-label={t('sortBy')}
-                className="h-10 w-full min-w-36 border-slate-200 bg-white text-slate-700 focus-visible:border-violet-400 focus-visible:ring-violet-400"
+                className="h-10 w-full min-w-36 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
-                <ArrowUpDown className="mr-1 size-4 text-slate-400" />
+                <ArrowUpDown className="mr-1 size-4 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="border-slate-200 bg-white text-slate-700">
+              <SelectContent>
                 <SelectItem value="name">
                   <ArrowDownAZ className="mr-2 size-4" />
                   {t('sortNameAsc')}
@@ -340,11 +342,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.providerFilter} onValueChange={state.setProviderFilter}>
               <SelectTrigger
                 aria-label={t('filterByProvider')}
-                className="col-span-2 h-10 w-full min-w-36 border-slate-200 bg-white text-slate-700 focus-visible:border-violet-400 focus-visible:ring-violet-400 sm:col-span-1"
+                className="col-span-2 h-10 w-full min-w-36 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
               >
                 <SelectValue placeholder={t('allProviders')} />
               </SelectTrigger>
-              <SelectContent className="border-slate-200 bg-white text-slate-700">
+              <SelectContent>
                 <SelectItem value="all">{t('allProviders')}</SelectItem>
                 <SelectItem value="GOOGLE">Google Drive</SelectItem>
                 <SelectItem value="DROPBOX">Dropbox</SelectItem>
@@ -355,22 +357,26 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </div>
 
         {state.searchGroups.length > 0 && (
-          <div className="grid gap-2 border-b border-slate-100 p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-3">
             {state.searchGroups.map((group) => (
               <button
                 key={group.accountId}
                 onClick={group.select}
-                className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2.5 text-left hover:border-violet-200 hover:bg-violet-50/40"
+                className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-primary/50 hover:bg-accent"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-slate-800">
+                  <span className="block truncate text-sm font-medium text-foreground">
                     {group.accountName}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{group.providerLabel}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {group.providerLabel}
+                  </span>
                 </span>
                 <span
                   className={
-                    group.status === 'error' ? 'text-xs text-rose-600' : 'text-xs text-violet-700'
+                    group.status === 'error'
+                      ? 'text-xs text-destructive'
+                      : 'text-xs text-accent-foreground'
                   }
                 >
                   {group.summary}
@@ -380,20 +386,20 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <nav
             aria-label="Breadcrumb"
             className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
           >
             {state.breadcrumbs.map((crumb) => (
               <span key={crumb.key} className="flex shrink-0 items-center">
-                {!crumb.first && <ChevronRight className="mx-1 size-4 text-slate-300" />}
+                {!crumb.first && <ChevronRight className="mx-1 size-4 text-muted-foreground" />}
                 <button
                   onClick={crumb.open}
                   className={`max-w-40 truncate rounded px-1 py-0.5 ${
                     crumb.last
-                      ? 'font-medium text-slate-800'
-                      : 'text-slate-500 hover:text-violet-700'
+                      ? 'font-medium text-foreground'
+                      : 'text-muted-foreground hover:text-accent-foreground'
                   }`}
                 >
                   {crumb.name}
@@ -402,17 +408,17 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-slate-400 sm:inline">
+            <span className="hidden text-xs text-muted-foreground sm:inline">
               {state.files.length} {state.filesLabel}
             </span>
-            <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <div className="flex rounded-lg border border-border bg-muted p-0.5">
               <Button
                 variant="ghost"
                 size="icon-sm"
                 onClick={state.listView}
                 aria-label={t('listView')}
                 className={
-                  state.view === 'list' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'
+                  state.view === 'list' ? 'bg-card text-accent-foreground' : 'text-muted-foreground'
                 }
               >
                 <List className="size-4" />
@@ -423,7 +429,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 onClick={state.gridView}
                 aria-label={t('gridView')}
                 className={
-                  state.view === 'grid' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'
+                  state.view === 'grid' ? 'bg-card text-accent-foreground' : 'text-muted-foreground'
                 }
               >
                 <Grid2X2 className="size-4" />
@@ -433,42 +439,38 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </div>
 
         {state.uploading && (
-          <div className="border-b border-violet-100 bg-violet-50/50 px-4 py-3">
-            <div className="mb-2 flex justify-between text-xs font-medium text-violet-800">
+          <div className="border-b border-border bg-accent px-4 py-3">
+            <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
               <span>{t('uploading')}</span>
               <span>{state.uploadProgress}%</span>
             </div>
             <Progress
               value={state.uploadProgress}
-              className="h-1.5 bg-violet-100 **:data-[slot=progress-indicator]:bg-violet-600"
+              className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary"
             />
           </div>
         )}
 
         {state.error ? (
           <div className="flex flex-col items-start gap-3 p-4">
-            <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-800">
+            <Alert variant="destructive">
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>
-            <Button
-              variant="outline"
-              onClick={state.refresh}
-              className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            >
+            <Button variant="outline" onClick={state.refresh}>
               {t('tryAgain')}
             </Button>
           </div>
         ) : accountsLoading && accounts.length === 0 ? (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500"
+            className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground"
           >
-            <RefreshCw className="size-4 animate-spin text-violet-600" />
+            <RefreshCw className="size-4 animate-spin text-accent-foreground" />
             {t('loadingAccounts')}
           </div>
         ) : state.loading && state.files.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500">
-            <RefreshCw className="size-4 animate-spin text-violet-600" />
+          <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground">
+            <RefreshCw className="size-4 animate-spin text-accent-foreground" />
             {t('loading')}...
           </div>
         ) : state.files.length === 0 ? (
@@ -480,7 +482,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           />
         ) : state.view === 'list' ? (
           <div>
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold text-muted-foreground md:grid">
               <span>{t('name')}</span>
               <span>{t('modified')}</span>
               <span>{t('size')}</span>
@@ -499,12 +501,12 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         )}
 
         {state.nextPageToken && (
-          <div className="border-t border-slate-100 p-4">
+          <div className="border-t border-border p-4">
             <Button
               variant="outline"
               onClick={state.loadMore}
               disabled={state.loading}
-              className="w-full border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              className="w-full border-border bg-card text-foreground hover:bg-muted"
             >
               {state.loading ? <RefreshCw className="size-4 animate-spin" /> : null}
               {t('loadMore')}

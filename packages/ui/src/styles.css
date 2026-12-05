@@ -1,0 +1,97 @@
+@import './fonts/google-sans-flex.css';
+
+@source './components';
+
+@theme {
+  --font-sans: 'Google Sans Flex', system-ui, 'Segoe UI', sans-serif;
+
+  --color-brand: #19829c;
+  --color-brand-surface-foreground: light-dark(#19527a, #aad9f8);
+  --color-brand-surface: light-dark(#e4f3ff, #223749);
+  --color-mint-surface: light-dark(#dcf5e9, #203c35);
+  --color-mint-foreground: light-dark(#1e5849, #b4ead6);
+  --color-lavender-surface: light-dark(#eee5fc, #382e4a);
+  --color-lavender-foreground: light-dark(#54417b, #dbcbfa);
+  --color-peach-surface: light-dark(#fce9da, #48332b);
+  --color-peach-foreground: light-dark(#78462d, #f5c7aa);
+
+  --color-background: light-dark(#f7f8fc, #1b202a);
+  --color-foreground: light-dark(#242b3b, #f3f4fa);
+  --color-surface: light-dark(#ffffff, #242b38);
+  --color-popover: var(--color-surface);
+  --color-muted: light-dark(#eef1f7, #30394a);
+  --color-muted-foreground: light-dark(#505a70, #b7c1d5);
+  --color-border: light-dark(#dce2ef, #3a465b);
+  --color-input: light-dark(#838da3, #828fa8);
+
+  --color-card: var(--color-surface);
+  --color-primary: light-dark(#176b7e, #91d8e6);
+  --color-primary-hover: light-dark(#115866, #b2e7ef);
+  --color-primary-foreground: light-dark(#ffffff, #152d36);
+  --color-secondary: var(--color-lavender-surface);
+  --color-secondary-foreground: var(--color-lavender-foreground);
+  --color-accent: var(--color-mint-surface);
+  --color-accent-foreground: var(--color-mint-foreground);
+  --color-ring: light-dark(var(--color-brand), #83d1e3);
+
+  --color-sidebar: light-dark(#f1f4fc, #202634);
+  --color-sidebar-foreground: var(--color-foreground);
+  --color-sidebar-accent: var(--color-lavender-surface);
+  --color-sidebar-accent-foreground: var(--color-lavender-foreground);
+  --color-sidebar-border: var(--color-border);
+  --color-sidebar-ring: #3b82f6;
+
+  --color-success: light-dark(#176345, #a4e7c5);
+  --color-success-surface: light-dark(#e3f3e9, #1e382c);
+  --color-warning: light-dark(#78501c, #f6d296);
+  --color-warning-surface: light-dark(#fff0d5, #3b2e1e);
+  --color-destructive: light-dark(#b3261e, #f28b82);
+  --color-destructive-foreground: light-dark(#ffffff, #291d24);
+  --color-destructive-surface: light-dark(#fce8e6, #472b2a);
+  --color-overlay: #202124a6;
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    @apply bg-background text-foreground font-sans;
+    scrollbar-color: var(--color-muted-foreground) transparent;
+    scrollbar-width: thin;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+  }
+
+  body {
+    @apply antialiased;
+  }
+
+  button:not(:disabled):not([aria-disabled='true']),
+  [role='button']:not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline-color: var(--color-ring);
+  }
+}

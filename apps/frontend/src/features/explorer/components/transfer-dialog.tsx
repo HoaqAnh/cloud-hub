@@ -32,9 +32,9 @@ export function TransferDialog(props: TransferDialogProps) {
   const { destinations, cancel, filesLabel } = useTransferDialog(props)
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="border-slate-200 bg-white text-slate-900 sm:max-w-md">
+      <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
         <DialogHeader>
-          <div className="mb-1 grid size-11 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+          <div className="mb-1 grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground">
             {target?.mode === 'COPY' ? (
               <Copy className="size-5" />
             ) : (
@@ -44,7 +44,7 @@ export function TransferDialog(props: TransferDialogProps) {
           <DialogTitle>
             {target?.mode === 'COPY' ? t('copy') : t('move')} {filesLabel}
           </DialogTitle>
-          <DialogDescription className="truncate text-slate-500">
+          <DialogDescription className="truncate text-muted-foreground">
             {target?.file.name}
           </DialogDescription>
         </DialogHeader>
@@ -57,15 +57,15 @@ export function TransferDialog(props: TransferDialogProps) {
               value={destinationAccount}
               onValueChange={onDestinationAccountChange}
             >
-              <SelectTrigger className="h-10 w-full border-slate-200 bg-white text-slate-800 focus-visible:border-violet-400 focus-visible:ring-violet-400">
+              <SelectTrigger className="h-10 w-full border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring">
                 <SelectValue placeholder={t('destinationAccount')} />
               </SelectTrigger>
-              <SelectContent className="border-slate-200 bg-white text-slate-800">
+              <SelectContent>
                 {destinations.map((account) => (
                   <SelectItem
                     key={account.id}
                     value={account.id}
-                    className="focus:bg-violet-50 focus:text-violet-800"
+                    className="focus:bg-accent focus:text-accent-foreground"
                   >
                     {account.displayName} · {account.providerLabel}
                   </SelectItem>
@@ -164,12 +164,7 @@ function DestinationFolders(props: DestinationFolderProps) {
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           {partialMove ? t('close') : t('cancel')}
         </Button>
-        <Button
-          type="button"
-          disabled={pending || !accountId}
-          onClick={transfer}
-          className="bg-violet-600 text-white hover:bg-violet-700"
-        >
+        <Button type="button" disabled={pending || !accountId} onClick={transfer}>
           {pending
             ? t('loading')
             : partialMove
