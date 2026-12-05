@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, ButtonHTMLAttributes } from 'react'
 import { Card } from '@cloudhub/ui'
 import { useThumbnail } from '../hooks/use-thumbnail'
 import type { FileEntry } from '../utils/file-entry'
@@ -15,13 +15,17 @@ function FileName({ file }: { file: FileEntry }) {
   )
 }
 
-export function FileRow({ file }: { file: FileEntry }) {
+interface FileViewProps {
+  file: FileEntry
+  handle: ButtonHTMLAttributes<HTMLButtonElement>
+}
+export function FileRow({ file, handle }: FileViewProps) {
   return (
     <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
       <button
         data-file-handle={file.isFile ? true : undefined}
-        onClick={file.open}
-        className="flex min-w-0 items-center gap-3 text-left"
+        {...handle}
+        className="flex min-w-0 max-w-full justify-self-start items-center gap-3 text-left"
       >
         <span
           className={`grid size-10 shrink-0 place-items-center rounded-xl ${
@@ -72,14 +76,14 @@ function FileThumbnail({
   )
 }
 
-export function FileCard({ file }: { file: FileEntry }) {
+export function FileCard({ file, handle }: FileViewProps) {
   const icon = <file.Icon className="size-9" />
 
   return (
     <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
       <button
         data-file-handle={file.isFile ? true : undefined}
-        onClick={file.open}
+        {...handle}
         className="block w-full p-2 text-left"
       >
         <span

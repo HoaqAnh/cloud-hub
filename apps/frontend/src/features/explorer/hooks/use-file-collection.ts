@@ -1,4 +1,11 @@
-import { useState, useEffect, type PointerEvent, type ChangeEvent } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  type PointerEvent,
+  type MouseEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import type { Translate } from '@cloudhub/i18n'
 import type { Account } from '@cloudhub/contracts'
 import type { BatchRequest } from '../types'
@@ -6,6 +13,8 @@ import type { FileEntry } from '../utils/file-entry'
 import { useFilePointerDrag } from './use-file-pointer-drag'
 import { formatSize } from '@/shared/utils/format'
 import { transferDestinations } from '../utils/batch-destinations'
+import { useMarqueeSelection } from './use-marquee-selection'
+
 export interface CollectionProps {
   onFolderMove: (files: FileEntry[], folder: FileEntry) => void
   onAction: (request: BatchRequest) => void
@@ -17,6 +26,27 @@ export interface CollectionProps {
 
 export function useFileCollection({ files, accounts, t, onAction, onFolderMove }: CollectionProps) {
   const [keys, setKeys] = useState<string[]>([])
+  const marquee = useMarqueeSelection(keys, setKeys)
+  const anchor = useRef<string | null>(null)
+  function selectFile(file: FileEntry, extend: boolean, toggle: boolean) {
+    const selectable = files.filter((item) => item.isFile)
+    const first = selectable.findIndex((item) => item.key === anchor.current)
+    const last = selectable.findIndex((item) => item.key === file.key)
+    if (extend && first >= 0) {
+      setKeys(
+        selectable.slice(Math.min(first, last), Math.max(first, last) + 1).map((item) => item.key),
+      )
+    } else {
+      anchor.current = file.key
+      setKeys(
+        toggle
+          ? keys.includes(file.key)
+            ? keys.filter((key) => key !== file.key)
+            : [...keys, file.key]
+          : [file.key],
+      )
+    }
+  }
   const [group, setGroup] = useState<FileEntry[]>([])
   const [details, setDetails] = useState<FileEntry[]>([])
   const [keyboardActions, setKeyboardActions] = useState(false)
@@ -77,21 +107,30 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
   const entries = files.map((file) => ({
     ...file,
     checked: keys.includes(file.key),
-    selectLabel: t('selectFile') + ' ' + file.name,
+    handle: file.isFile
+      ? {
+          'aria-pressed': keys.includes(file.key),
+          onClick: (event: MouseEvent) => {
+            if (event.detail === 0) file.open()
+            else selectFile(file, event.shiftKey, event.ctrlKey || event.metaKey)
+          },
+          onDoubleClick: file.open,
+          onKeyDown: (event: ReactKeyboardEvent) => {
+            if (event.key === ' ') {
+              event.preventDefault()
+              if (!event.repeat) selectFile(file, event.shiftKey, true)
+            }
+          },
+        }
+      : { onClick: file.open },
     beginDrag: (event: PointerEvent) => {
-      if (file.isFile)
-        drag.begin(event, () => {
-          setKeyboardActions(false)
-          setGroup(keys.includes(file.key) ? selected : [file])
-        })
+      if (!file.isFile || !(event.target as Element).closest('[data-file-handle]')) return
+      drag.begin(event, () => {
+        setKeyboardActions(false)
+        setGroup(keys.includes(file.key) ? selected : [file])
+      })
     },
     folderHovered: hover === 'folder:' + file.key,
-    toggle: (event: ChangeEvent<HTMLInputElement>) =>
-      setKeys(
-        event.target.checked
-          ? [...selected.map((item) => item.key), file.key]
-          : keys.filter((key) => key !== file.key),
-      ),
     moveHere: () => {
       onFolderMove(group, file)
       dismiss()
@@ -112,6 +151,7 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
       : ''
   return {
     drag,
+    marquee,
     entries,
     targets,
     group,

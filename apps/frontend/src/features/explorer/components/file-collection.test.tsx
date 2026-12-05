@@ -34,7 +34,7 @@ function entry(id: string): FileEntry {
 }
 
 it.each(['grid', 'list'] as const)(
-  'shares checked files across keyboard and drag actions in %s view',
+  'shares marquee-selected files across keyboard and drag actions in %s view',
   (view) => {
     const files = ['first', 'second', 'third'].map(entry)
     const action = vi.fn()
@@ -48,9 +48,30 @@ it.each(['grid', 'list'] as const)(
         t={(key) => key}
       />,
     )
-    const boxes = screen.getAllByRole('checkbox')
-    fireEvent.click(boxes[0])
-    fireEvent.click(boxes[1])
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    const handles = files.map((file) =>
+      screen.getByRole('button', { name: new RegExp('^' + file.name) }),
+    )
+    const rows = handles.map((handle) => handle.closest<HTMLElement>('[data-selectable-file]')!)
+    const surface = rows[0].parentElement!
+    Object.defineProperty(surface, 'setPointerCapture', { value: vi.fn() })
+    rows.forEach((row, index) =>
+      vi
+        .spyOn(row, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(10, 10 + 40 * index, 90, 30)),
+    )
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 }
+    fireEvent.pointerDown(surface, { ...pointer, clientX: 105, clientY: 85 })
+    fireEvent.pointerMove(surface, { ...pointer, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(surface, { ...pointer, clientX: 5, clientY: 5 })
+    expect(handles.map((handle) => handle.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ])
+    fireEvent.keyDown(handles[2], { key: ' ' })
+    expect(handles[2].getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(handles[2], { key: ' ' })
     fireEvent.click(screen.getByRole('button', { name: /fileActions/ }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'fileInfo' }))
     fireEvent.keyDown(window, { key: 'Escape' })

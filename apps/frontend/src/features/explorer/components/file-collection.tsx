@@ -19,11 +19,14 @@ export function FileCollection(props: CollectionProps) {
       <div aria-live="polite" className="sr-only">
         {state.selectedLabel}
       </div>
-      {state.selectedCount > 0 && (
-        <Button variant="outline" size="sm" onClick={state.showActions}>
-          {t('fileActions')} · {state.selectedCount}
-        </Button>
-      )}
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!state.selectedCount}
+        onClick={state.showActions}
+      >
+        {t('fileActions')} · {state.selectedCount}
+      </Button>
       {state.group.length > 0 && (
         <div
           role="group"
@@ -59,28 +62,30 @@ export function FileCollection(props: CollectionProps) {
           </div>
         )}
         <div
+          tabIndex={-1}
+          {...state.marquee.handlers}
           className={
             view === 'grid'
-              ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3'
-              : undefined
+              ? 'relative grid select-none grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 px-2 pt-3 pb-12'
+              : 'relative select-none px-2 pb-12'
           }
         >
+          {state.marquee.box && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute z-10 border border-primary bg-primary/15"
+              style={state.marquee.box}
+            />
+          )}
           {state.entries.map((file) => (
             <div
               key={file.key}
               {...state.drag.handlers}
               onPointerDown={file.beginDrag}
-              className="relative select-none pl-7"
+              data-selectable-file={file.isFile ? file.key : undefined}
+              data-selected={file.checked}
+              className="relative min-w-0 rounded-sm data-[selected=true]:bg-accent data-[selected=true]:ring-2 data-[selected=true]:ring-inset data-[selected=true]:ring-primary data-[selected=true]:[&_[data-slot=card]]:bg-accent"
             >
-              {file.isFile && (
-                <input
-                  type="checkbox"
-                  className="absolute left-1 top-4 accent-primary"
-                  aria-label={file.selectLabel}
-                  checked={file.checked}
-                  onChange={file.toggle}
-                />
-              )}
               {file.isFolder && state.group.length > 0 ? (
                 <FolderDropTarget
                   active={file.folderHovered}
@@ -89,12 +94,16 @@ export function FileCollection(props: CollectionProps) {
                   t={t}
                   onMove={file.moveHere}
                 >
-                  {view === 'list' ? <FileRow file={file} /> : <FileCard file={file} />}
+                  {view === 'list' ? (
+                    <FileRow file={file} handle={file.handle} />
+                  ) : (
+                    <FileCard file={file} handle={file.handle} />
+                  )}
                 </FolderDropTarget>
               ) : view === 'list' ? (
-                <FileRow file={file} />
+                <FileRow file={file} handle={file.handle} />
               ) : (
-                <FileCard file={file} />
+                <FileCard file={file} handle={file.handle} />
               )}
             </div>
           ))}
