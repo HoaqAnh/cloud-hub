@@ -104,10 +104,10 @@ function FileCard({ file }: { file: FileEntry }) {
   const icon = <file.Icon className="size-9" />
 
   return (
-    <Card className="group overflow-hidden transition-colors hover:border-primary/50">
-      <button onClick={file.open} className="block w-full p-3 text-left">
+    <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
+      <button onClick={file.open} className="block w-full p-2 text-left">
         <span
-          className={`grid aspect-[1.65] place-items-center overflow-hidden rounded-xl ${
+          className={`grid h-24 place-items-center overflow-hidden rounded-xl ${
             file.isFolder
               ? 'bg-peach-surface text-peach-foreground'
               : 'bg-muted text-muted-foreground'
@@ -124,7 +124,7 @@ function FileCard({ file }: { file: FileEntry }) {
             icon
           )}
         </span>
-        <span className="mt-3 block">
+        <span className="mt-2 block">
           <FileName file={file} />
         </span>
       </button>
@@ -360,18 +360,18 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         ) : (
           <>
             {state.searchGroups.length > 0 && (
-              <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="flex flex-wrap gap-1.5 border-b border-border py-2">
                 {state.searchGroups.map((group) => (
                   <button
                     key={group.accountId}
                     onClick={group.select}
-                    className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-primary/50 hover:bg-accent"
+                    className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left hover:border-primary/50 hover:bg-accent"
                   >
-                    <span className="min-w-0">
+                    <span className="flex min-w-0 items-baseline gap-1.5">
                       <span className="block truncate text-sm font-medium text-foreground">
                         {group.accountName}
                       </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {group.providerLabel}
                       </span>
                     </span>
@@ -389,7 +389,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-border py-1">
               <nav
                 aria-label="Breadcrumb"
                 className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
@@ -414,17 +414,14 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 <span className="hidden text-xs text-muted-foreground sm:inline">
                   {state.files.length} {state.filesLabel}
                 </span>
-                <div className="flex rounded-lg border border-border bg-muted p-0.5">
+                <div className="flex shrink-0 items-center">
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     onClick={state.listView}
                     aria-label={t('listView')}
-                    className={
-                      state.view === 'list'
-                        ? 'bg-card text-accent-foreground'
-                        : 'text-muted-foreground'
-                    }
+                    aria-pressed={state.view === 'list'}
+                    className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
                   >
                     <List className="size-4" />
                   </Button>
@@ -433,11 +430,8 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                     size="icon-sm"
                     onClick={state.gridView}
                     aria-label={t('gridView')}
-                    className={
-                      state.view === 'grid'
-                        ? 'bg-card text-accent-foreground'
-                        : 'text-muted-foreground'
-                    }
+                    aria-pressed={state.view === 'grid'}
+                    className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
                   >
                     <Grid2X2 className="size-4" />
                   </Button>
@@ -500,7 +494,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 ))}
               </div>
             ) : (
-              <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3">
                 {state.files.map((file) => (
                   <FileCard key={file.key} file={file} />
                 ))}
