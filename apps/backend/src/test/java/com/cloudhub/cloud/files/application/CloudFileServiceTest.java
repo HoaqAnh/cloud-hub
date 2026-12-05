@@ -51,6 +51,26 @@ class CloudFileServiceTest {
     }
 
     @Test
+    void validatesCurrentParentsBeforeMovingInTheOwnedAccount() {
+        String accountId = account.getId().toString();
+        when(tokens.accessToken(account.getId())).thenReturn("access");
+        when(provider.capabilities()).thenReturn(new com.cloudhub.provider.Capabilities(true, true, true, true, true));
+        var file = new FileItem("file", accountId, ProviderType.DROPBOX, "file", "FILE", "text/plain",
+            1L, null, "old", false, null, false, null, false);
+        var old = new FileItem("old", accountId, ProviderType.DROPBOX, "old", "FOLDER", "",
+            null, null, null, false, null, false, null, false);
+        var target = new FileItem("target", accountId, ProviderType.DROPBOX, "target", "FOLDER", "",
+            null, null, null, false, null, false, null, false);
+        when(provider.getMetadata("access", "file", accountId)).thenReturn(file);
+        when(provider.getMetadata("access", "old", accountId)).thenReturn(old);
+        when(provider.getMetadata("access", "target", accountId)).thenReturn(target);
+        assertThatThrownBy(() -> files.move(owner.getId(), account.getId(), "file", "old"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("already");
+        files.move(owner.getId(), account.getId(), "file", "target");
+        org.mockito.Mockito.verify(provider).move("access", file, target);
+    }
+
+    @Test
     void refusesOtherUsersBeforeResolvingAnAccessToken() {
         assertThatThrownBy(() -> files.download(UUID.randomUUID(), account.getId(), "file"))
             .isInstanceOf(IllegalArgumentException.class).hasMessage("Account not found");

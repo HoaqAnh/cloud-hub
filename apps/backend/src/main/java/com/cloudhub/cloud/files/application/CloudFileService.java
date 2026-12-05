@@ -66,6 +66,18 @@ public class CloudFileService {
         return access.provider().rename(access.token(), fileId, name, accountId.toString());
     }
 
+    public FileItem move(UUID userId, UUID accountId, String fileId, String folderId) {
+        var access = access(userId, accountId);
+        var provider = access.provider();
+        if (!provider.capabilities().move()) throw new IllegalArgumentException("Account does not support moving files");
+        var file = provider.getMetadata(access.token(), fileId, accountId.toString());
+        var folder = provider.getMetadata(access.token(), folderId, accountId.toString());
+        if (!"FILE".equals(file.type()) || file.shortcut() || !"FOLDER".equals(folder.type()) || folder.shortcut())
+            throw new IllegalArgumentException("Select a file and a destination folder");
+        if (folder.id().equals(file.parentId())) throw new IllegalArgumentException("File is already in this folder");
+        return provider.move(access.token(), file, folder);
+    }
+
     public void trash(UUID userId, UUID accountId, String fileId) {
         var access = access(userId, accountId);
         access.provider().trash(access.token(), fileId);

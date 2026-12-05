@@ -108,6 +108,12 @@ public class CloudFileController {
         return files.rename(ApiIdentity.userId(principal), accountId, fileId, name);
     }
 
+    @PostMapping("/files/{fileId}/move")
+    public FileItem moveFile(@PathVariable UUID accountId, @PathVariable String fileId,
+                             @RequestParam String folderId, Principal principal) {
+        return files.move(ApiIdentity.userId(principal), accountId, fileId, folderId);
+    }
+
     @DeleteMapping("/files/{fileId}")
     public Map<String, Boolean> trashFile(@PathVariable UUID accountId, @PathVariable String fileId, Principal principal) {
         files.trash(ApiIdentity.userId(principal), accountId, fileId);

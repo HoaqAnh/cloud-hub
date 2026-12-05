@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { BatchActionDialog } from './batch-action-dialog'
 import {
   ArrowUpDown,
   ChevronRight,
@@ -22,7 +22,6 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -32,108 +31,14 @@ import {
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
-import { useThumbnail } from '../hooks/use-thumbnail'
-import type { FileEntry } from '../utils/file-entry'
-import { FileActions } from './file-actions'
+import { BatchResults } from './batch-results'
+import { FileCollection } from './file-collection'
 import { TransferDialog } from './transfer-dialog'
 
 interface ExplorerContentProps {
   accounts: Account[]
   accountsLoading: boolean
   t: Translate
-}
-
-function FileName({ file }: { file: FileEntry }) {
-  return (
-    <span className="min-w-0">
-      <span className="block truncate text-sm font-medium text-foreground">{file.displayName}</span>
-      <span className="mt-1 block text-xs text-muted-foreground">
-        {file.detail} · {file.updated}
-      </span>
-    </span>
-  )
-}
-
-function FileRow({ file }: { file: FileEntry }) {
-  return (
-    <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
-      <button onClick={file.open} className="flex min-w-0 items-center gap-3 text-left">
-        <span
-          className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-            file.isFolder
-              ? 'bg-peach-surface text-peach-foreground'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          <file.Icon className="size-4.5" />
-        </span>
-        <FileName file={file} />
-      </button>
-      <span className="hidden text-xs text-muted-foreground md:block">{file.updated}</span>
-      <span className="hidden text-xs text-muted-foreground tabular-nums md:block">
-        {file.size}
-      </span>
-      <span className="flex justify-end">
-        <FileActions file={file} />
-      </span>
-    </div>
-  )
-}
-
-function FileThumbnail({
-  accountId,
-  fileId,
-  fallback,
-}: {
-  accountId: string
-  fileId: string
-  fallback: ReactNode
-}) {
-  const { element, url, onError } = useThumbnail(accountId, fileId)
-  return (
-    <span ref={element} className="grid size-full place-items-center">
-      {url ? (
-        <img src={url} alt="" className="size-full object-cover" onError={onError} />
-      ) : (
-        fallback
-      )}
-    </span>
-  )
-}
-
-function FileCard({ file }: { file: FileEntry }) {
-  const icon = <file.Icon className="size-9" />
-
-  return (
-    <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
-      <button onClick={file.open} className="block w-full p-2 text-left">
-        <span
-          className={`grid h-24 place-items-center overflow-hidden rounded-xl ${
-            file.isFolder
-              ? 'bg-peach-surface text-peach-foreground'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          {file.hasThumbnail && file.accountId ? (
-            <FileThumbnail
-              key={file.key}
-              accountId={file.accountId}
-              fileId={file.id}
-              fallback={icon}
-            />
-          ) : (
-            icon
-          )}
-        </span>
-        <span className="mt-2 block">
-          <FileName file={file} />
-        </span>
-      </button>
-      <div className="flex justify-end px-2 pb-2">
-        <FileActions file={file} />
-      </div>
-    </Card>
-  )
 }
 
 function EmptyState({
@@ -169,6 +74,7 @@ function EmptyState({
 
 export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
   const state = useExplorerContent(accounts, t)
+  const { batch, setBatch, closeBatch, folderMove, drop, uploadReason } = state
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -182,6 +88,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <input
             ref={state.fileInput}
             type="file"
+            multiple
             className="hidden"
             onChange={state.uploadChanged}
           />
@@ -197,15 +104,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Plus className="size-4" />
             {t('newFolder')}
           </Button>
-          <Button
-            onClick={state.chooseFile}
-            disabled={
-              state.overview ||
-              !state.activeAccountId ||
-              state.uploading ||
-              state.selectedCapabilities?.upload === false
-            }
-          >
+          <Button onClick={state.chooseFile} disabled={!!uploadReason}>
             <Upload className="size-4" />
             {t('upload')}
           </Button>
@@ -257,7 +156,34 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <section className="min-w-0 border-y border-border">
+      <section
+        {...drop.handlers}
+        className="min-w-0 border-y border-border data-[over=true]:ring-2 data-[over=true]:ring-primary"
+        data-over={drop.over}
+      >
+        {(drop.over || drop.error) && (
+          <Alert>
+            <AlertDescription>
+              {drop.over ? uploadReason || t('dropUpload') : drop.error}
+            </AlertDescription>
+          </Alert>
+        )}
+        {folderMove.files.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('move')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BatchResults items={folderMove.files} rows={folderMove.rows} t={t} />
+              <Button variant="outline" disabled={folderMove.running} onClick={folderMove.close}>
+                {t('close')}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {state.uploadItems.length > 0 && (
+          <BatchResults items={state.uploadItems} rows={state.uploadRows} t={t} />
+        )}
         <div className="flex flex-col gap-3 border-b border-border py-3 lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -447,19 +373,6 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               </div>
             </div>
 
-            {state.uploading && (
-              <div className="border-b border-border bg-accent px-4 py-3">
-                <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
-                  <span>{t('uploading')}</span>
-                  <span>{state.uploadProgress}%</span>
-                </div>
-                <Progress
-                  value={state.uploadProgress}
-                  className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary"
-                />
-              </div>
-            )}
-
             {state.error ? (
               <div className="flex flex-col items-start gap-3 p-4">
                 <Alert variant="destructive">
@@ -486,24 +399,15 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 onClearFilters={state.hasAppliedFilters ? state.clearFilters : undefined}
                 t={t}
               />
-            ) : state.view === 'list' ? (
-              <div>
-                <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold text-muted-foreground md:grid">
-                  <span>{t('name')}</span>
-                  <span>{t('modified')}</span>
-                  <span>{t('size')}</span>
-                  <span />
-                </div>
-                {state.files.map((file) => (
-                  <FileRow key={file.key} file={file} />
-                ))}
-              </div>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3">
-                {state.files.map((file) => (
-                  <FileCard key={file.key} file={file} />
-                ))}
-              </div>
+              <FileCollection
+                onFolderMove={folderMove.move}
+                onAction={setBatch}
+                files={state.files}
+                view={state.view}
+                t={t}
+                accounts={accounts}
+              />
             )}
 
             {state.nextPageToken && (
@@ -523,6 +427,15 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         )}
       </section>
 
+      {batch && (
+        <BatchActionDialog
+          request={batch}
+          accounts={accounts}
+          refresh={state.refreshFiles}
+          close={closeBatch}
+          t={t}
+        />
+      )}
       <TransferDialog
         target={state.transferTarget}
         accounts={accounts}

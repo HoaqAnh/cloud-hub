@@ -48,6 +48,12 @@ export const explorerApi = {
       { method: 'PATCH' },
     ),
 
+  moveToFolder: (accountId: string, fileId: string, folderId: string) =>
+    apiRequest<FileItem>(
+      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/move?${new URLSearchParams({ folderId })}`,
+      { method: 'POST' },
+    ),
+
   trash: (accountId: string, fileId: string) =>
     apiRequest<{ trashed: boolean }>(
       `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}`,

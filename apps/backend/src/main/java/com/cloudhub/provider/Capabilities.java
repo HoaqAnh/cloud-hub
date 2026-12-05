@@ -9,7 +9,8 @@ public record Capabilities(
     boolean createFolder,
     boolean rename,
     boolean trash,
-    boolean thumbnail
+    boolean thumbnail,
+    boolean move
 ) {
     public Capabilities(
         boolean pagination,
@@ -19,6 +20,6 @@ public record Capabilities(
         boolean upload
     ) {
         this(pagination, search, quota, download, upload,
-            true, true, true, true);
+            true, true, true, true, true);
     }
 }

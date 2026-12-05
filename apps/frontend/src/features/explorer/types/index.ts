@@ -36,3 +36,9 @@ export interface DestinationFolderProps {
   onTransfer: (folderId?: string) => void
   t: Translate
 }
+
+import type { FileEntry } from '../utils/file-entry'
+export interface BatchRequest {
+  action: 'trash' | 'move' | 'copy'
+  files: FileEntry[]
+}

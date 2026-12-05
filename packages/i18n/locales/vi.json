@@ -131,5 +131,22 @@
   "pendingMovesDescription": "Các tệp này đã được sao chép. Hãy đưa tệp nguồn vào thùng rác để hoàn tất.",
   "pendingMovesLoadFailed": "Không tải được các mục chưa hoàn tất. Chọn Làm mới để thử lại.",
   "pendingMoveSourceUnavailable": "Tài khoản nguồn đã ngắt kết nối.",
-  "close": "Đóng"
+  "close": "Đóng",
+  "fileInfo": "Thông tin tệp",
+  "selectedFiles": "Số tệp đã chọn: {{count}}",
+  "fileActions": "Thao tác với tệp",
+  "selectFile": "Chọn",
+  "trashUnavailable": "Một số tệp không có quyền đưa vào thùng rác.",
+  "waiting": "Đang chờ",
+  "running": "Đang xử lý",
+  "done": "Hoàn tất",
+  "failed": "Thất bại",
+  "noBatchDestination": "Không có đích ghi được cho cả nhóm. Hãy kiểm tra quyền nguồn và tài khoản đã kết nối.",
+  "openUploadFolder": "Mở thư mục trong một tài khoản để tải tệp lên.",
+  "uploadUnavailable": "Tài khoản này không cho phép tải lên.",
+  "dropUpload": "Thả tệp để tải lên thư mục này",
+  "moveHere": "Di chuyển vào đây",
+  "alreadyInFolder": "Một tệp đã chọn đang nằm trong thư mục này.",
+  "folderMoveAccount": "Chọn thư mục cùng tài khoản với tất cả tệp.",
+  "folderMoveUnavailable": "Không thể di chuyển vào thư mục này."
 }

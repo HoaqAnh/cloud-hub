@@ -388,24 +388,36 @@ public class GoogleDriveProvider implements CloudProvider {
     @Override
     public FileItem rename(String accessToken, String fileId, String newName, String accountId) {
         String safeName = newName == null || newName.isBlank() ? "Untitled" : newName;
+        return updateFile(accessToken, fileId, accountId, "", java.util.Map.of("name", safeName));
+    }
+
+    @Override
+    public FileItem move(String accessToken, FileItem file, FileItem folder) {
+        String parents = "&addParents=" + encodePath(folder.id());
+        if (file.parentId() != null) parents += "&removeParents=" + encodePath(file.parentId());
+        return updateFile(accessToken, file.id(), file.accountId(), parents, java.util.Map.of());
+    }
+
+    private FileItem updateFile(String accessToken, String fileId, String accountId, String query,
+                                java.util.Map<String, String> changes) {
         try {
-            String body = mapper.writeValueAsString(java.util.Map.of("name", safeName));
+            String body = mapper.writeValueAsString(changes);
             HttpRequest request = HttpRequest.newBuilder(
                     URI.create("https://www.googleapis.com/drive/v3/files/" + encodePath(fileId)
-                        + "?fields=id,name,mimeType,size,modifiedTime,parents,shortcutDetails,thumbnailLink"))
+                        + "?fields=id,name,mimeType,size,modifiedTime,parents,shortcutDetails,thumbnailLink" + query))
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Content-Type", "application/json")
                 .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
                 .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) {
-                throw new GoogleApiException(response.statusCode(), "Could not rename file");
+                throw new GoogleApiException(response.statusCode(), "Could not update file");
             }
             return mapFile(mapper.readTree(response.body()), accountId);
         } catch (GoogleApiException exception) {
             throw exception;
         } catch (Exception exception) {
-            throw new IllegalStateException("Cannot rename file in Google Drive", exception);
+            throw new IllegalStateException("Cannot update file in Google Drive", exception);
         }
     }
 

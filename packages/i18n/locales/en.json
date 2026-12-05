@@ -131,5 +131,22 @@
   "pendingMovesDescription": "These files were copied. Move the originals to trash to finish.",
   "pendingMovesLoadFailed": "Could not load unfinished moves. Select Refresh to try again.",
   "pendingMoveSourceUnavailable": "Source account is disconnected.",
-  "close": "Close"
+  "close": "Close",
+  "fileInfo": "File details",
+  "selectedFiles": "Selected files: {{count}}",
+  "fileActions": "File actions",
+  "selectFile": "Select",
+  "trashUnavailable": "Some files cannot be moved to trash.",
+  "waiting": "Waiting",
+  "running": "In progress",
+  "done": "Completed",
+  "failed": "Failed",
+  "noBatchDestination": "No writable destination is available for every file. Check source permissions and connected accounts.",
+  "openUploadFolder": "Open an account folder to upload files.",
+  "uploadUnavailable": "This account does not allow uploads.",
+  "dropUpload": "Drop files to upload here",
+  "moveHere": "Move here",
+  "alreadyInFolder": "A selected file is already in this folder.",
+  "folderMoveAccount": "Choose a folder in the same account as every file.",
+  "folderMoveUnavailable": "Moving into this folder is unavailable."
 }

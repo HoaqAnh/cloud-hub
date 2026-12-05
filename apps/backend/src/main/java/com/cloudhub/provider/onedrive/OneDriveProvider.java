@@ -365,12 +365,22 @@ public class OneDriveProvider implements CloudProvider {
 
     @Override
     public FileItem rename(String accessToken, String fileId, String newName, String accountId) {
+        return updateItem(accessToken, fileId, accountId, java.util.Map.of("name",
+            newName == null || newName.isBlank() ? "Untitled" : newName));
+    }
+
+    @Override
+    public FileItem move(String accessToken, FileItem file, FileItem folder) {
+        return updateItem(accessToken, file.id(), file.accountId(),
+            java.util.Map.of("parentReference", java.util.Map.of("id", folder.id())));
+    }
+
+    private FileItem updateItem(String accessToken, String fileId, String accountId, java.util.Map<String, ?> changes) {
         String body;
         try {
-            body = mapper.writeValueAsString(java.util.Map.of("name",
-                newName == null || newName.isBlank() ? "Untitled" : newName));
+            body = mapper.writeValueAsString(changes);
         } catch (Exception exception) {
-            throw new IllegalStateException("Cannot build OneDrive rename request", exception);
+            throw new IllegalStateException("Cannot build OneDrive update request", exception);
         }
         JsonNode json = sendJson(HttpRequest.newBuilder(
                 URI.create("https://graph.microsoft.com/v1.0/me/drive/items/" + encodePath(fileId)))

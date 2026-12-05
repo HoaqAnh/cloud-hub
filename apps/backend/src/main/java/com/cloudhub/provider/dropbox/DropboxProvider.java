@@ -52,7 +52,7 @@ public class DropboxProvider implements CloudProvider {
 
     @Override public ProviderType type() { return ProviderType.DROPBOX; }
     @Override public Capabilities capabilities() {
-        return new Capabilities(true, true, true, true, true, true, true, true, true);
+        return new Capabilities(true, true, true, true, true, true, true, true, true, true);
     }
 
     @Override
@@ -362,6 +362,17 @@ public class DropboxProvider implements CloudProvider {
     public FileItem rename(String accessToken, String fileId, String newName, String accountId) {
         String parent = parentPath(fileId);
         String to = parent.isEmpty() ? "/" + newName : parent + "/" + newName;
+        return moveToPath(accessToken, fileId, to, accountId);
+    }
+
+    @Override
+    public FileItem move(String accessToken, FileItem file, FileItem folder) {
+        String path = folder.parentId() + "/" + folder.name();
+        if (path.equalsIgnoreCase(file.parentId())) throw new IllegalArgumentException("File is already in this folder");
+        return moveToPath(accessToken, file.id(), path + "/" + file.name(), file.accountId());
+    }
+
+    private FileItem moveToPath(String accessToken, String fileId, String to, String accountId) {
         JsonNode json = postRpcJson("/2/files/move_v2",
             "{\"from_path\":\"" + escapeJson(fileId) + "\",\"to_path\":\"" + escapeJson(to)
                 + "\",\"autorename\":false}",
