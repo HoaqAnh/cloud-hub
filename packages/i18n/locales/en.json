@@ -140,5 +140,6 @@
   "waiting": "Waiting",
   "running": "In progress",
   "done": "Completed",
-  "failed": "Failed"
+  "failed": "Failed",
+  "noBatchDestination": "No writable destination is available for every file. Check source permissions and connected accounts."
 }

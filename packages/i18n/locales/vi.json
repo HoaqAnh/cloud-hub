@@ -140,5 +140,6 @@
   "waiting": "Đang chờ",
   "running": "Đang xử lý",
   "done": "Hoàn tất",
-  "failed": "Thất bại"
+  "failed": "Thất bại",
+  "noBatchDestination": "Không có đích ghi được cho cả nhóm. Hãy kiểm tra quyền nguồn và tài khoản đã kết nối."
 }

@@ -6,6 +6,7 @@ import { formatSize } from '@/shared/utils/format'
 import type { FileEntry } from '../utils/file-entry'
 import { FileRow, FileCard } from './file-views'
 
+import { transferDestinations } from '../utils/batch-destinations'
 import type { BatchRequest } from './batch-action-dialog'
 
 interface CollectionProps {
@@ -50,9 +51,10 @@ export function FileCollection({ files, accounts, view, t, onAction }: Collectio
     setGroup(dragged)
   }
   const View = view === 'list' ? FileRow : FileCard
-  const actions = ['fileInfo','trash'] as const
+  const actions = ['fileInfo','trash','move'] as const
   function disabledReason(action: typeof actions[number]) {
     if (action === 'trash' && group.some(file => !file.accountId || file.capabilities?.trash === false)) return t('trashUnavailable')
+    if (action === 'move' && !transferDestinations(group,accounts,action).length) return t('noBatchDestination')
     return ''
   }
   function activate(action: typeof actions[number]) {

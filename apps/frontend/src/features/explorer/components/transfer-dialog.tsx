@@ -17,6 +17,8 @@ import type { TransferDialogProps, DestinationFolderProps } from '../types'
 import { useTransferDialog } from '../hooks/use-transfer-dialog'
 import { useDestinationFolders } from '../hooks/use-destination-folders'
 
+import { FolderPicker } from './folder-picker'
+
 export function TransferDialog(props: TransferDialogProps) {
   const {
     target,
@@ -95,57 +97,12 @@ export function TransferDialog(props: TransferDialogProps) {
 
 function DestinationFolders(props: DestinationFolderProps) {
   const { accountId, mode, pending, partialMove, error, onCancel, t } = props
-  const { folder, folderPath, folders, items, up, more, retry, transfer } =
-    useDestinationFolders(props)
+  const browser = useDestinationFolders(accountId, !partialMove, t)
+  const { folderPath } = browser
   return (
     <>
       {accountId && !partialMove && (
-        <div className="space-y-2 text-sm" aria-busy={folders.isFetching}>
-          <p className="break-all">
-            {t('destinationFolder')}: {folderPath}
-          </p>
-          {folder && (
-            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={up}>
-              {t('parentFolder')}
-            </Button>
-          )}
-          <div className="max-h-48 overflow-y-auto">
-            {items.map((item) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                disabled={pending}
-                onClick={item.open}
-              >
-                {item.name}
-              </Button>
-            ))}
-          </div>
-          {folders.isPending && <p role="status">{t('loading')}</p>}
-          {folders.isError && (
-            <div role="alert">
-              {t('error')}{' '}
-              <Button type="button" variant="outline" size="sm" onClick={retry}>
-                {t('tryAgain')}
-              </Button>
-            </div>
-          )}
-          {!folders.isError && folders.hasNextPage && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={folders.isFetching || pending}
-              onClick={more}
-            >
-              {folders.isFetching ? t('loading') : t('moreFolders')}
-            </Button>
-          )}
-          {!folders.isPending && !folders.isError && !items.length && !folders.hasNextPage && (
-            <p>{t('noSubfolders')}</p>
-          )}
-        </div>
+        <FolderPicker browser={browser} pending={pending} t={t} />
       )}
       {partialMove && (
         <div role="status" className="break-words text-sm">
@@ -164,7 +121,7 @@ function DestinationFolders(props: DestinationFolderProps) {
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           {partialMove ? t('close') : t('cancel')}
         </Button>
-        <Button type="button" disabled={pending || !accountId} onClick={transfer}>
+        <Button type="button" disabled={pending || !accountId} onClick={() => props.onTransfer(browser.folder?.id)}>
           {pending
             ? t('loading')
             : partialMove
