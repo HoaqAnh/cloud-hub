@@ -4,7 +4,7 @@ import { accountsApi } from '../api/accounts-api'
 import type { Account } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { DashboardPage } from './dashboard-page'
-import { useAccounts } from '../hooks/use-accounts'
+import { useDashboardAccounts } from '../hooks/use-accounts'
 
 interface DashboardRouteProps {
   t: Translate
@@ -12,7 +12,7 @@ interface DashboardRouteProps {
 
 export function DashboardRoute({ t }: DashboardRouteProps) {
   const navigate = useNavigate()
-  const state = useAccounts()
+  const state = useDashboardAccounts()
   const search = useRouterState({ select: (router) => router.location.searchStr })
   const cancelled = new URLSearchParams(search).get('oauth') === 'cancelled'
   const connect = useMutation({
