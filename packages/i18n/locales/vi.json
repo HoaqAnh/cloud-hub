@@ -141,5 +141,8 @@
   "running": "Đang xử lý",
   "done": "Hoàn tất",
   "failed": "Thất bại",
-  "noBatchDestination": "Không có đích ghi được cho cả nhóm. Hãy kiểm tra quyền nguồn và tài khoản đã kết nối."
+  "noBatchDestination": "Không có đích ghi được cho cả nhóm. Hãy kiểm tra quyền nguồn và tài khoản đã kết nối.",
+  "openUploadFolder": "Mở thư mục trong một tài khoản để tải tệp lên.",
+  "uploadUnavailable": "Tài khoản này không cho phép tải lên.",
+  "dropUpload": "Thả tệp để tải lên thư mục này"
 }

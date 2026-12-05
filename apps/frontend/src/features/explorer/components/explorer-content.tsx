@@ -23,7 +23,6 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -33,6 +32,8 @@ import {
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
+import { useUploadDrop } from '../hooks/use-upload-drop'
+import { BatchResults } from './batch-results'
 import { FileCollection } from './file-collection'
 import { TransferDialog } from './transfer-dialog'
 
@@ -76,6 +77,8 @@ function EmptyState({
 export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
   const [batch, setBatch] = useState<BatchRequest | null>(null)
   const state = useExplorerContent(accounts, t)
+  const uploadReason = state.overview || state.searching || !state.activeAccountId ? t('openUploadFolder') : state.selectedCapabilities?.upload === false ? t('uploadUnavailable') : state.uploading ? t('uploading') : ''
+  const drop = useUploadDrop(uploadReason,state.uploadFiles)
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -89,6 +92,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <input
             ref={state.fileInput}
             type="file"
+            multiple
             className="hidden"
             onChange={state.uploadChanged}
           />
@@ -106,12 +110,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           </Button>
           <Button
             onClick={state.chooseFile}
-            disabled={
-              state.overview ||
-              !state.activeAccountId ||
-              state.uploading ||
-              state.selectedCapabilities?.upload === false
-            }
+            disabled={!!uploadReason}
           >
             <Upload className="size-4" />
             {t('upload')}
@@ -164,7 +163,9 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <section className="min-w-0 border-y border-border">
+      <section {...drop.handlers} className="min-w-0 border-y border-border data-[over=true]:ring-2 data-[over=true]:ring-primary" data-over={drop.over}>
+        {(drop.over || drop.error) && <Alert><AlertDescription>{drop.over ? uploadReason || t('dropUpload') : drop.error}</AlertDescription></Alert>}
+        {state.uploadItems.length > 0 && <BatchResults items={state.uploadItems} rows={state.uploadRows} t={t}/>}
         <div className="flex flex-col gap-3 border-b border-border py-3 lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -353,19 +354,6 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 </div>
               </div>
             </div>
-
-            {state.uploading && (
-              <div className="border-b border-border bg-accent px-4 py-3">
-                <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
-                  <span>{t('uploading')}</span>
-                  <span>{state.uploadProgress}%</span>
-                </div>
-                <Progress
-                  value={state.uploadProgress}
-                  className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary"
-                />
-              </div>
-            )}
 
             {state.error ? (
               <div className="flex flex-col items-start gap-3 p-4">

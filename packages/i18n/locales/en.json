@@ -141,5 +141,8 @@
   "running": "In progress",
   "done": "Completed",
   "failed": "Failed",
-  "noBatchDestination": "No writable destination is available for every file. Check source permissions and connected accounts."
+  "noBatchDestination": "No writable destination is available for every file. Check source permissions and connected accounts.",
+  "openUploadFolder": "Open an account folder to upload files.",
+  "uploadUnavailable": "This account does not allow uploads.",
+  "dropUpload": "Drop files to upload here"
 }

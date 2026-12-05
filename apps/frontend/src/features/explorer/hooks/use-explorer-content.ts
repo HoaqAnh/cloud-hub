@@ -115,7 +115,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
       state.setSearchQuery(event.target.value),
     chooseFile: () => fileInput.current?.click(),
     uploadChanged: (event: ChangeEvent<HTMLInputElement>) => {
-      void state.uploadFile(event.target.files?.[0])
+      void state.uploadFiles(Array.from(event.target.files ?? []))
       event.currentTarget.value = ''
     },
     listView: () => state.setView('list'),

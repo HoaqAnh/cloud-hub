@@ -19,6 +19,7 @@ export function useFileBatch<T extends BatchItem>() {
     if (locked.current) return
     locked.current = true
     setRunning(true)
+    setRows(Object.fromEntries(items.map(item=>[item.key,rows[item.key] ?? {status:"waiting"}])))
     function update(key: string, value: BatchProgress) {
       setRows(previous => ({...previous,[key]:value}))
     }
