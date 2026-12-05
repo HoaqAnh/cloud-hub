@@ -18,7 +18,11 @@ function FileName({ file }: { file: FileEntry }) {
 export function FileRow({ file }: { file: FileEntry }) {
   return (
     <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
-      <button onClick={file.open} className="flex min-w-0 items-center gap-3 text-left">
+      <button
+        draggable={file.isFile}
+        onClick={file.open}
+        className="flex min-w-0 items-center gap-3 text-left"
+      >
         <span
           className={`grid size-10 shrink-0 place-items-center rounded-xl ${
             file.isFolder
@@ -54,7 +58,13 @@ function FileThumbnail({
   return (
     <span ref={element} className="grid size-full place-items-center">
       {url ? (
-        <img src={url} alt="" className="size-full object-cover" onError={onError} />
+        <img
+          draggable={false}
+          src={url}
+          alt=""
+          className="size-full object-cover"
+          onError={onError}
+        />
       ) : (
         fallback
       )}
@@ -67,7 +77,7 @@ export function FileCard({ file }: { file: FileEntry }) {
 
   return (
     <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
-      <button onClick={file.open} className="block w-full p-2 text-left">
+      <button draggable={file.isFile} onClick={file.open} className="block w-full p-2 text-left">
         <span
           className={`grid h-24 place-items-center overflow-hidden rounded-xl ${
             file.isFolder

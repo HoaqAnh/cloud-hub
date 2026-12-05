@@ -52,6 +52,7 @@ it.each(['grid', 'list'] as const)(
     fireEvent.click(boxes[0])
     fireEvent.click(boxes[1])
     fireEvent.click(screen.getByRole('button', { name: /fileActions/ }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'fileInfo' }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('group')).toBeNull()
     const dataTransfer = {
@@ -64,7 +65,11 @@ it.each(['grid', 'list'] as const)(
       [2, files.slice(2)],
     ] as const) {
       fireEvent.dragStart(boxes[index].closest('[draggable]')!, { dataTransfer })
-      fireEvent.drop(screen.getByRole('button', { name: 'trash' }), { dataTransfer })
+      const target = screen.getByRole('button', { name: 'trash' })
+      expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'fileInfo' }))
+      expect(fireEvent.dragOver(target, { dataTransfer })).toBe(false)
+      expect(dataTransfer).toHaveProperty('dropEffect', 'move')
+      fireEvent.drop(target, { dataTransfer })
       expect(action).toHaveBeenLastCalledWith({ action: 'trash', files: expected })
     }
   },

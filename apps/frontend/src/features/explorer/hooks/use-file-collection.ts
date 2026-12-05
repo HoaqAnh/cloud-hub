@@ -18,6 +18,7 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
   const [keys, setKeys] = useState<string[]>([])
   const [group, setGroup] = useState<FileEntry[]>([])
   const [details, setDetails] = useState<FileEntry[]>([])
+  const [keyboardActions, setKeyboardActions] = useState(false)
   const [hover, setHover] = useState('')
   const preview = useRef<HTMLSpanElement>(null)
   const selected = files.filter((file) => keys.includes(file.key))
@@ -45,6 +46,7 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
       preview.current.textContent = label(dragged.length)
       event.dataTransfer.setDragImage(preview.current, 0, 0)
     }
+    setKeyboardActions(false)
     setGroup(dragged)
   }
   const actions = ['fileInfo', 'trash', 'move', 'copy'] as const
@@ -96,6 +98,7 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
       over: (event: DragEvent) => {
         if (!reason && event.dataTransfer.types.includes('application/x-cloudhub-files')) {
           event.preventDefault()
+          event.dataTransfer.dropEffect = action === 'move' || action === 'trash' ? 'move' : 'copy'
           setHover(action)
         }
       },
@@ -121,7 +124,11 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
     selectedCount: selected.length,
     selectedLabel: label(selected.length),
     groupLabel: label(group.length),
-    showActions: () => setGroup(selected),
+    keyboardActions,
+    showActions: () => {
+      setKeyboardActions(true)
+      setGroup(selected)
+    },
     dismiss,
     detailsLabel: [label(details.length), total].filter(Boolean).join(' · '),
     details: details.map((file) => ({

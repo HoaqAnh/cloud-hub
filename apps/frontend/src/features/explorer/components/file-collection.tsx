@@ -25,13 +25,14 @@ export function FileCollection(props: CollectionProps) {
         <div
           role="group"
           aria-label={t('fileActions')}
-          className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 shadow"
+          className="fixed inset-x-2 bottom-3 z-40 mx-auto flex max-h-[45dvh] max-w-3xl flex-wrap items-center justify-center gap-2 overflow-y-auto rounded-lg border bg-card p-3 shadow"
         >
           <span>{state.groupLabel}</span>
           {state.targets.map((action) => (
             <Button
               key={action.action}
-              autoFocus={action.action === 'fileInfo'}
+              autoFocus={state.keyboardActions && action.action === 'fileInfo'}
+              className="h-auto min-h-11 min-w-24 flex-1 flex-wrap whitespace-normal py-2"
               variant={action.hovered ? 'default' : 'outline'}
               aria-disabled={!!action.reason}
               onDragOver={action.over}
