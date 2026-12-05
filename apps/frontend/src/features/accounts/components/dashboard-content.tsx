@@ -1,5 +1,14 @@
 import { useDashboardContent } from '../hooks/use-dashboard-content'
-import { ArrowUpRight, Cloud, HardDrive, Plus, RefreshCw, ShieldCheck, Unplug } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Database,
+  Cloud,
+  HardDrive,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Unplug,
+} from 'lucide-react'
 import {
   Alert,
   AlertDescription,
@@ -27,8 +36,8 @@ function StatCard({
   tint: string
 }) {
   return (
-    <Card className={tint}>
-      <CardContent className="flex items-start justify-between p-5">
+    <Card className={`min-w-0 rounded-2xl border-0 py-0 ${tint}`}>
+      <CardContent className="flex flex-1 items-start justify-between gap-2 p-5">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{label}</p>
           <p className="mt-3 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
@@ -56,13 +65,9 @@ export function DashboardContent(props: DashboardContentProps) {
     providerCount,
   } = useDashboardContent(props)
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-accent-foreground">
-            <span className="size-1.5 rounded-full bg-primary" />
-            {t('workspaceLabel')}
-          </div>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
             {t('dashboard')}
           </h1>
@@ -87,20 +92,30 @@ export function DashboardContent(props: DashboardContentProps) {
         </Alert>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-[3fr_2fr] lg:grid-cols-[2fr_1fr_1fr]">
+        <Card className="relative isolate min-h-44 overflow-hidden rounded-2xl border-0 bg-brand-surface py-0 text-brand-surface-foreground sm:row-span-2 lg:row-span-1">
+          <CardContent className="flex flex-1 flex-col items-start justify-between gap-5 p-6">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <Cloud className="size-4" />
+              {t('usedStorage')}
+            </p>
+            <div>
+              <p className="text-5xl font-semibold tracking-tighter tabular-nums">{usedStorage}</p>
+              <p className="mt-2 text-sm">{t('quotaSummary')}</p>
+            </div>
+            <Database
+              aria-hidden="true"
+              strokeWidth={0.8}
+              className="absolute -right-4 -bottom-8 -z-10 size-44 -rotate-12 opacity-15"
+            />
+          </CardContent>
+        </Card>
         <StatCard
           label={t('accounts')}
           value={accountCount}
           detail={t('cloudAccountsConnected')}
           icon={HardDrive}
           tint="bg-mint-surface text-mint-foreground"
-        />
-        <StatCard
-          label={t('usedStorage')}
-          value={usedStorage}
-          detail={t('quotaSummary')}
-          icon={Cloud}
-          tint="bg-brand-surface text-brand-surface-foreground"
         />
         <StatCard
           label={t('activeProviders')}
@@ -111,7 +126,7 @@ export function DashboardContent(props: DashboardContentProps) {
         />
       </section>
 
-      <section className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.8fr)]">
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <div>
           <div className="mb-4 flex items-center justify-between">
             <div>
@@ -204,7 +219,7 @@ export function DashboardContent(props: DashboardContentProps) {
           )}
         </div>
 
-        <Card id="providers">
+        <Card id="providers" className="scroll-mt-32 rounded-2xl">
           <CardHeader>
             <CardTitle className="text-base">{t('connectStorage')}</CardTitle>
             <p className="text-sm leading-5 text-muted-foreground">

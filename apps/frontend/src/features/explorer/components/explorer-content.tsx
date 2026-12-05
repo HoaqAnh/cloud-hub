@@ -174,12 +174,8 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
   const state = useExplorerContent(accounts, t)
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
-          <div className="flex items-center gap-2 text-sm font-medium text-accent-foreground">
-            <span className="size-1.5 rounded-full bg-primary" />
-            {t('workspaceLabel')}
-          </div>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">
             {t('allFiles')}
           </h1>
@@ -201,7 +197,6 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             {t('newFolder')}
           </Button>
           <Button
-            variant="outline"
             onClick={state.chooseFile}
             disabled={
               !state.activeAccountId ||
@@ -212,7 +207,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Upload className="size-4" />
             {t('upload')}
           </Button>
-          <Button onClick={state.refresh} disabled={!state.activeAccountId || state.loading}>
+          <Button
+            variant="outline"
+            onClick={state.refresh}
+            disabled={!state.activeAccountId || state.loading}
+          >
             <RefreshCw className={`size-4 ${state.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
           </Button>
@@ -223,7 +222,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         role="group"
         aria-label={t('selectAccount')}
         aria-busy={accountsLoading}
-        className="flex flex-wrap gap-2"
+        className="flex items-center gap-3 overflow-x-auto border-b border-border"
       >
         {!accountsLoading &&
           state.accountChoices.map((account) => (
@@ -231,14 +230,14 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               key={account.id}
               onClick={account.select}
               aria-pressed={account.selected}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
+              className={`flex shrink-0 items-center gap-2 border-b-2 px-2 py-3 text-sm transition-colors ${
                 account.selected
-                  ? 'border-border bg-accent text-accent-foreground'
-                  : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:bg-accent'
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <HardDrive className="size-4" />
-              <span>{account.displayName}</span>
+              <span className="max-w-48 truncate">{account.displayName}</span>
               <Badge
                 variant="secondary"
                 className="rounded-full bg-card px-2 py-0 text-xs text-muted-foreground"
@@ -290,7 +289,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <Card>
+      <Card className="gap-0 overflow-hidden rounded-2xl py-0">
         <div className="flex flex-col gap-3 border-b border-border p-4 xl:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -307,7 +306,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.fileType} onValueChange={state.setFileType}>
               <SelectTrigger
                 aria-label={t('filterByType')}
-                className="h-10 w-full min-w-32 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
+                className="h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -322,7 +321,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.sort} onValueChange={state.setSort}>
               <SelectTrigger
                 aria-label={t('sortBy')}
-                className="h-10 w-full min-w-36 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
+                className="h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
                 <ArrowUpDown className="mr-1 size-4 text-muted-foreground" />
                 <SelectValue />
@@ -342,7 +341,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.providerFilter} onValueChange={state.setProviderFilter}>
               <SelectTrigger
                 aria-label={t('filterByProvider')}
-                className="col-span-2 h-10 w-full min-w-36 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
+                className="col-span-2 h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
               >
                 <SelectValue placeholder={t('allProviders')} />
               </SelectTrigger>
