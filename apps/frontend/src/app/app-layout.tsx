@@ -88,9 +88,7 @@ export function AppLayout({
             <Cloud className="size-4 text-violet-300" />
             {t('cloudTogether')}
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            {t('cloudTogetherDescription')}
-          </p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">{t('cloudTogetherDescription')}</p>
         </div>
       </aside>
 

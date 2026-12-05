@@ -1,14 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
+import { ArrowUpRight, Cloud, HardDrive, Plus, RefreshCw, ShieldCheck, Unplug } from 'lucide-react'
 import {
-  ArrowUpRight,
-  Cloud,
-  HardDrive,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Unplug,
-} from 'lucide-react'
-import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardHeader, CardTitle, Progress } from '@cloudhub/ui'
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Progress,
+} from '@cloudhub/ui'
 import type { Account, StorageQuota } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { formatSize, providerLabel } from '../../../shared/lib/format'
@@ -30,7 +32,12 @@ interface DashboardPageProps {
 const providers = [
   { id: 'google', label: 'connectGoogle' as const, color: 'bg-blue-50 text-blue-600', icon: Cloud },
   { id: 'dropbox', label: 'connectDropbox' as const, color: 'bg-sky-50 text-sky-600', icon: Cloud },
-  { id: 'onedrive', label: 'connectOneDrive' as const, color: 'bg-indigo-50 text-indigo-600', icon: Cloud },
+  {
+    id: 'onedrive',
+    label: 'connectOneDrive' as const,
+    color: 'bg-indigo-50 text-indigo-600',
+    icon: Cloud,
+  },
 ]
 
 function StatCard({
@@ -148,7 +155,9 @@ export function DashboardPage({
         <div>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900">{t('accounts')}</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+                {t('accounts')}
+              </h2>
               <p className="mt-1 text-sm text-slate-500">{t('storageDescription')}</p>
             </div>
             <Badge variant="secondary" className="rounded-full bg-violet-50 text-violet-700">
@@ -175,7 +184,10 @@ export function DashboardPage({
                   ? Math.min(100, (quota.usage / quota.limit) * 100)
                   : 0
                 return (
-                  <Card key={account.id} className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-shadow hover:shadow-md">
+                  <Card
+                    key={account.id}
+                    className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-shadow hover:shadow-md"
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-3">
                         <span className="grid size-11 place-items-center rounded-2xl bg-violet-50 text-violet-700">
@@ -183,7 +195,8 @@ export function DashboardPage({
                         </span>
                         <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
                           <span className="mr-1.5 size-1.5 rounded-full bg-emerald-500" />
-                          {account.status && !['CONNECTED', 'ACTIVE'].includes(account.status.toUpperCase())
+                          {account.status &&
+                          !['CONNECTED', 'ACTIVE'].includes(account.status.toUpperCase())
                             ? account.status
                             : t('accountStatus')}
                         </Badge>
@@ -201,7 +214,9 @@ export function DashboardPage({
                         <span>
                           {quota
                             ? `${formatSize(quota.usage)} / ${quota.limit > 0 ? formatSize(quota.limit) : t('unlimited')}`
-                            : quotaErrors[account.id] ? t('error') : '—'}
+                            : quotaErrors[account.id]
+                              ? t('error')
+                              : '—'}
                         </span>
                       </div>
                       <Progress
@@ -209,7 +224,10 @@ export function DashboardPage({
                         className="h-1.5 bg-violet-100 **:data-[slot=progress-indicator]:bg-violet-600"
                       />
                       {quotaErrors[account.id] && (
-                        <p className="mt-2 truncate text-xs text-amber-700" title={quotaErrors[account.id]}>
+                        <p
+                          className="mt-2 truncate text-xs text-amber-700"
+                          title={quotaErrors[account.id]}
+                        >
                           {quotaErrors[account.id]}
                         </p>
                       )}
@@ -243,9 +261,13 @@ export function DashboardPage({
                   <Cloud className="size-7" />
                 </span>
                 <h3 className="mt-5 text-base font-semibold text-slate-900">{t('noAccounts')}</h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">{t('connectFirst')}</p>
+                <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                  {t('connectFirst')}
+                </p>
                 <Button
-                  onClick={() => document.getElementById('providers')?.scrollIntoView({ behavior: 'smooth' })}
+                  onClick={() =>
+                    document.getElementById('providers')?.scrollIntoView({ behavior: 'smooth' })
+                  }
                   className="mt-5 bg-violet-600 text-white hover:bg-violet-700"
                 >
                   <Plus className="size-4" />

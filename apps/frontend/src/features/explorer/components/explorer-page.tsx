@@ -19,7 +19,24 @@ import {
   Upload,
 } from 'lucide-react'
 import type { Account, FileItem } from '@cloudhub/contracts'
-import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Progress, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cloudhub/ui'
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  Progress,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { formatSize, providerLabel } from '../../../shared/lib/format'
 import { explorerApi } from '../api/explorer-api'
@@ -37,7 +54,8 @@ function FileIcon({ file, className }: { file: FileItem; className?: string }) {
   if (file.shortcut) return <Link2 className={className} />
   if (file.type === 'FOLDER') return <Folder className={className} />
   if (file.mimeType.startsWith('image/')) return <FileImage className={className} />
-  if (file.mimeType === 'application/pdf' || file.nativeDoc) return <FileText className={className} />
+  if (file.mimeType === 'application/pdf' || file.nativeDoc)
+    return <FileText className={className} />
   return <File className={className} />
 }
 
@@ -46,7 +64,8 @@ function FileName({ file, t }: { file: FileItem; t: Translate }) {
   return (
     <span className="min-w-0">
       <span className="block truncate text-sm font-medium text-slate-800">
-        {file.name}{file.nativeDoc ? ` · ${t('googleDoc')}` : ''}
+        {file.name}
+        {file.nativeDoc ? ` · ${t('googleDoc')}` : ''}
       </span>
       <span className="mt-1 block text-xs text-slate-400">
         {file.type === 'FOLDER' ? t('folders') : formatSize(file.size)} · {updated}
@@ -67,17 +86,26 @@ function FileActionProps(file: FileItem, state: ReturnType<typeof useExplorer>) 
   }
 }
 
-function FileRow({ file, state, t }: {
+function FileRow({
+  file,
+  state,
+  t,
+}: {
   file: FileItem
   state: ReturnType<typeof useExplorer>
   t: Translate
 }) {
   return (
     <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-0 hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
-      <button onClick={() => state.navigateFolder(file)} className="flex min-w-0 items-center gap-3 text-left">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${
-          file.type === 'FOLDER' ? 'bg-violet-50 text-violet-600' : 'bg-slate-100 text-slate-500'
-        }`}>
+      <button
+        onClick={() => state.navigateFolder(file)}
+        className="flex min-w-0 items-center gap-3 text-left"
+      >
+        <span
+          className={`grid size-10 shrink-0 place-items-center rounded-xl ${
+            file.type === 'FOLDER' ? 'bg-violet-50 text-violet-600' : 'bg-slate-100 text-slate-500'
+          }`}
+        >
           <FileIcon file={file} className="size-4.5" />
         </span>
         <FileName file={file} t={t} />
@@ -93,7 +121,11 @@ function FileRow({ file, state, t }: {
   )
 }
 
-function FileThumbnail({ accountId, fileId, fallback }: {
+function FileThumbnail({
+  accountId,
+  fileId,
+  fallback,
+}: {
   accountId: string
   fileId: string
   fallback: ReactNode
@@ -106,13 +138,16 @@ function FileThumbnail({ accountId, fileId, fallback }: {
     let objectUrl: string | undefined
 
     function load() {
-      void explorerApi.thumbnail(accountId, fileId, controller.signal).then((blob) => {
-        if (controller.signal.aborted) return
-        objectUrl = URL.createObjectURL(blob)
-        setUrl(objectUrl)
-      }).catch(() => {
-        // Keep the file icon when the provider cannot supply a thumbnail.
-      })
+      void explorerApi
+        .thumbnail(accountId, fileId, controller.signal)
+        .then((blob) => {
+          if (controller.signal.aborted) return
+          objectUrl = URL.createObjectURL(blob)
+          setUrl(objectUrl)
+        })
+        .catch(() => {
+          // Keep the file icon when the provider cannot supply a thumbnail.
+        })
     }
 
     let observer: IntersectionObserver | undefined
@@ -136,26 +171,51 @@ function FileThumbnail({ accountId, fileId, fallback }: {
 
   return (
     <span ref={element} className="grid size-full place-items-center">
-      {url ? <img src={url} alt="" className="size-full object-cover" onError={() => setUrl(undefined)} /> : fallback}
+      {url ? (
+        <img
+          src={url}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setUrl(undefined)}
+        />
+      ) : (
+        fallback
+      )}
     </span>
   )
 }
 
-function FileCard({ file, state, t }: {
+function FileCard({
+  file,
+  state,
+  t,
+}: {
   file: FileItem
   state: ReturnType<typeof useExplorer>
   t: Translate
 }) {
   const accountId = file.accountId ?? state.activeAccountId
-  const icon = <FileIcon file={file} className={`size-9 ${file.type === 'FOLDER' ? 'text-violet-500' : 'text-slate-400'}`} />
+  const icon = (
+    <FileIcon
+      file={file}
+      className={`size-9 ${file.type === 'FOLDER' ? 'text-violet-500' : 'text-slate-400'}`}
+    />
+  )
 
   return (
     <Card className="group overflow-hidden border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
       <button onClick={() => state.navigateFolder(file)} className="block w-full p-3 text-left">
         <span className="grid aspect-[1.65] place-items-center overflow-hidden rounded-xl bg-slate-50">
-          {file.thumbnailUrl && accountId
-            ? <FileThumbnail key={`${accountId}:${file.id}`} accountId={accountId} fileId={file.id} fallback={icon} />
-            : icon}
+          {file.thumbnailUrl && accountId ? (
+            <FileThumbnail
+              key={`${accountId}:${file.id}`}
+              accountId={accountId}
+              fileId={file.id}
+              fallback={icon}
+            />
+          ) : (
+            icon
+          )}
         </span>
         <span className="mt-3 block">
           <FileName file={file} t={t} />
@@ -202,9 +262,8 @@ function EmptyState({
 export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps) {
   const state = useExplorer(accounts, t)
   const fileInput = useRef<HTMLInputElement>(null)
-  const hasAppliedFilters = Boolean(state.searchQuery.trim())
-    || state.fileType !== 'all'
-    || state.providerFilter !== 'all'
+  const hasAppliedFilters =
+    Boolean(state.searchQuery.trim()) || state.fileType !== 'all' || state.providerFilter !== 'all'
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter') state.refresh()
@@ -251,7 +310,11 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
           <Button
             variant="outline"
             onClick={() => fileInput.current?.click()}
-            disabled={!state.activeAccountId || state.uploading || state.selectedCapabilities?.upload === false}
+            disabled={
+              !state.activeAccountId ||
+              state.uploading ||
+              state.selectedCapabilities?.upload === false
+            }
             className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Upload className="size-4" />
@@ -274,25 +337,31 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
         aria-busy={accountsLoading}
         className="flex flex-wrap gap-2"
       >
-        {!accountsLoading && accounts.map((account) => (
-          <button
-            key={account.id}
-            onClick={() => state.selectAccount(account.id)}
-            aria-pressed={state.activeAccountId === account.id}
-            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
-              state.activeAccountId === account.id
-                ? 'border-violet-200 bg-violet-50 text-violet-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/40'
-            }`}
-          >
-            <HardDrive className="size-4" />
-            <span>{account.displayName}</span>
-            <Badge variant="secondary" className="rounded-full bg-white px-2 py-0 text-[10px] text-slate-500">
-              {providerLabel(account.provider)}
-            </Badge>
-            {state.activeAccountId === account.id && <Check className="size-3.5 text-violet-600" />}
-          </button>
-        ))}
+        {!accountsLoading &&
+          accounts.map((account) => (
+            <button
+              key={account.id}
+              onClick={() => state.selectAccount(account.id)}
+              aria-pressed={state.activeAccountId === account.id}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                state.activeAccountId === account.id
+                  ? 'border-violet-200 bg-violet-50 text-violet-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/40'
+              }`}
+            >
+              <HardDrive className="size-4" />
+              <span>{account.displayName}</span>
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-white px-2 py-0 text-[10px] text-slate-500"
+              >
+                {providerLabel(account.provider)}
+              </Badge>
+              {state.activeAccountId === account.id && (
+                <Check className="size-3.5 text-violet-600" />
+              )}
+            </button>
+          ))}
         {!accountsLoading && accounts.length === 0 && (
           <p className="text-sm text-slate-500">{t('noProviderHint')}</p>
         )}
@@ -315,17 +384,21 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                 const source = accounts.find((account) => account.id === move.sourceAccountId)
                 const name = move.sourceFileName ?? move.sourceFileId
                 return (
-                  <li key={move.retryId} className="flex flex-wrap items-center justify-between gap-2">
+                  <li
+                    key={move.retryId}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
                     <div className="min-w-0">
                       <p className="break-all font-medium">{name}</p>
                       <p className="text-sm text-muted-foreground">
                         {source ? source.displayName : t('pendingMoveSourceUnavailable')}
                       </p>
-                      {state.pendingMoveRetry.isError && state.pendingMoveRetry.variables === move.retryId && (
-                        <p role="alert" className="text-sm text-destructive">
-                          {state.pendingMoveRetry.error.message}
-                        </p>
-                      )}
+                      {state.pendingMoveRetry.isError &&
+                        state.pendingMoveRetry.variables === move.retryId && (
+                          <p role="alert" className="text-sm text-destructive">
+                            {state.pendingMoveRetry.error.message}
+                          </p>
+                        )}
                     </div>
                     <Button
                       variant="outline"
@@ -333,7 +406,8 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                       disabled={!source || state.pendingMoveRetry.isPending}
                       onClick={() => handlePendingMoveRetry(move.retryId, name)}
                     >
-                      {state.pendingMoveRetry.isPending && state.pendingMoveRetry.variables === move.retryId
+                      {state.pendingMoveRetry.isPending &&
+                      state.pendingMoveRetry.variables === move.retryId
                         ? t('loading')
                         : t('retrySourceTrash')}
                     </Button>
@@ -383,7 +457,10 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="border-slate-200 bg-white text-slate-700">
-                <SelectItem value="name"><ArrowDownAZ className="mr-2 size-4" />{t('sortNameAsc')}</SelectItem>
+                <SelectItem value="name">
+                  <ArrowDownAZ className="mr-2 size-4" />
+                  {t('sortNameAsc')}
+                </SelectItem>
                 <SelectItem value="name-desc">{t('sortNameDesc')}</SelectItem>
                 <SelectItem value="size">{t('sortSizeAsc')}</SelectItem>
                 <SelectItem value="size-desc">{t('sortSizeDesc')}</SelectItem>
@@ -417,10 +494,18 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                 className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2.5 text-left hover:border-violet-200 hover:bg-violet-50/40"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-slate-800">{group.accountName}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{providerLabel(group.provider)}</span>
+                  <span className="block truncate text-sm font-medium text-slate-800">
+                    {group.accountName}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {providerLabel(group.provider)}
+                  </span>
                 </span>
-                <span className={group.status === 'error' ? 'text-xs text-rose-600' : 'text-xs text-violet-700'}>
+                <span
+                  className={
+                    group.status === 'error' ? 'text-xs text-rose-600' : 'text-xs text-violet-700'
+                  }
+                >
                   {group.status === 'error'
                     ? group.error || t('error')
                     : t('resultCount', { count: group.items.length })}
@@ -431,7 +516,10 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
+          >
             {state.breadcrumbs.map((crumb, index) => (
               <span key={`${crumb.id ?? 'root'}-${index}`} className="flex shrink-0 items-center">
                 {index > 0 && <ChevronRight className="mx-1 size-4 text-slate-300" />}
@@ -458,7 +546,9 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                 size="icon-sm"
                 onClick={() => state.setView('list')}
                 aria-label={t('listView')}
-                className={state.view === 'list' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'}
+                className={
+                  state.view === 'list' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'
+                }
               >
                 <List className="size-4" />
               </Button>
@@ -467,7 +557,9 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
                 size="icon-sm"
                 onClick={() => state.setView('grid')}
                 aria-label={t('gridView')}
-                className={state.view === 'grid' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'}
+                className={
+                  state.view === 'grid' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-400'
+                }
               >
                 <Grid2X2 className="size-4" />
               </Button>
@@ -478,7 +570,8 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
         {state.uploading && (
           <div className="border-b border-violet-100 bg-violet-50/50 px-4 py-3">
             <div className="mb-2 flex justify-between text-xs font-medium text-violet-800">
-              <span>{t('uploading')}</span><span>{state.uploadProgress}%</span>
+              <span>{t('uploading')}</span>
+              <span>{state.uploadProgress}%</span>
             </div>
             <Progress
               value={state.uploadProgress}
@@ -501,7 +594,10 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
             </Button>
           </div>
         ) : accountsLoading && accounts.length === 0 ? (
-          <div role="status" className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500">
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500"
+          >
             <RefreshCw className="size-4 animate-spin text-violet-600" />
             {t('loadingAccounts')}
           </div>
@@ -526,16 +622,29 @@ export function ExplorerPage({ accounts, accountsLoading, t }: ExplorerPageProps
         ) : state.view === 'list' ? (
           <div>
             <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 md:grid">
-              <span>{t('name')}</span><span>{t('modified')}</span><span>{t('size')}</span><span />
+              <span>{t('name')}</span>
+              <span>{t('modified')}</span>
+              <span>{t('size')}</span>
+              <span />
             </div>
             {state.files.map((file) => (
-              <FileRow key={`${file.accountId ?? state.activeAccountId}-${file.id}`} file={file} state={state} t={t} />
+              <FileRow
+                key={`${file.accountId ?? state.activeAccountId}-${file.id}`}
+                file={file}
+                state={state}
+                t={t}
+              />
             ))}
           </div>
         ) : (
           <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {state.files.map((file) => (
-              <FileCard key={`${file.accountId ?? state.activeAccountId}-${file.id}`} file={file} state={state} t={t} />
+              <FileCard
+                key={`${file.accountId ?? state.activeAccountId}-${file.id}`}
+                file={file}
+                state={state}
+                t={t}
+              />
             ))}
           </div>
         )}

@@ -1,0 +1,27 @@
+import babel from '@babel/eslint-parser'
+import hooks from 'eslint-plugin-react-hooks'
+import prettier from 'eslint-config-prettier/flat'
+
+export default [
+  { ignores: ['dist/**', 'coverage/**'] },
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: babel,
+      parserOptions: {
+        requireConfigFile: false,
+        babelOptions: {
+          babelrc: false,
+          configFile: false,
+          parserOpts: { plugins: ['typescript', 'jsx'] },
+        },
+      },
+    },
+    plugins: { 'react-hooks': hooks },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+    },
+  },
+  prettier,
+]

@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type {
-  Account,
-  Breadcrumb,
-  FileItem,
-  TransferTarget,
-} from '@cloudhub/contracts'
+import type { Account, Breadcrumb, FileItem, TransferTarget } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '../../../shared/lib/format'
 import { explorerApi, type PendingMove } from '../api/explorer-api'
@@ -13,8 +8,8 @@ import { explorerApi, type PendingMove } from '../api/explorer-api'
 const selectedAccountStorageKey = 'cloudhub:selected-account'
 
 export function useExplorer(accounts: Account[], t: Translate) {
-  const [selectedAccountId, setSelectedAccountId] = useState(
-    () => window.localStorage.getItem(selectedAccountStorageKey),
+  const [selectedAccountId, setSelectedAccountId] = useState(() =>
+    window.localStorage.getItem(selectedAccountStorageKey),
   )
   const [folderId, setFolderId] = useState<string>()
   const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>(() => [{ name: t('myDrive') }])
@@ -70,25 +65,38 @@ export function useExplorer(accounts: Account[], t: Translate) {
     queryKey: ['explorer', 'folder', activeAccountId, folderId, fileType, sort],
     enabled: !!activeAccountId && !term,
     initialPageParam: '',
-    queryFn: ({ pageParam }) => explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
+    queryFn: ({ pageParam }) =>
+      explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
     getNextPageParam: (page) => page.nextPageToken || undefined,
   })
   const search = useQuery({
-    queryKey: ['explorer', 'search', accounts.map((account) => account.id).sort(), term, fileType, sort, providerFilter],
+    queryKey: [
+      'explorer',
+      'search',
+      accounts.map((account) => account.id).sort(),
+      term,
+      fileType,
+      sort,
+      providerFilter,
+    ],
     enabled: !!activeAccountId && !!term && term === debouncedTerm,
     queryFn: () => explorerApi.search(term, fileType, sort, providerFilter),
   })
-  const searchGroups = term ? search.data?.groups ?? [] : []
+  const searchGroups = term ? (search.data?.groups ?? []) : []
   const files = term
-    ? searchGroups.flatMap((group) => group.items.map((item) => ({ ...item, accountId: group.accountId })))
-    : folder.data?.pages.flatMap((page) => page.items) ?? []
+    ? searchGroups.flatMap((group) =>
+        group.items.map((item) => ({ ...item, accountId: group.accountId })),
+      )
+    : (folder.data?.pages.flatMap((page) => page.items) ?? [])
   const currentQuery = term ? search : folder
 
   function selectAccount(accountId: string) {
     const account = accounts.find((item) => item.id === accountId)
     setSelectedAccountId(accountId)
     setFolderId(undefined)
-    setBreadcrumbs([{ name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') }])
+    setBreadcrumbs([
+      { name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') },
+    ])
     setSearchQuery('')
   }
 
@@ -197,8 +205,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
   function openTransfer(file: FileItem, mode: 'COPY' | 'MOVE') {
     const sourceAccountId = file.accountId ?? activeAccountId
     if (!sourceAccountId) return
-    const destination = accounts.find((account) =>
-      account.id !== sourceAccountId && account.capabilities?.upload !== false,
+    const destination = accounts.find(
+      (account) => account.id !== sourceAccountId && account.capabilities?.upload !== false,
     )
     setPartialMove(null)
     setTransferError('')
@@ -294,7 +302,11 @@ export function useExplorer(accounts: Account[], t: Translate) {
     const accountId = file.accountId ?? activeAccountId
     const account = accounts.find((item) => item.id === accountId)
     const provider = account ? providerLabel(account.provider) : 'cloud'
-    if (window.confirm(`${t('moveToTrashConfirm')} "${file.name}" ${provider} ${t('toProviderTrash')}`)) {
+    if (
+      window.confirm(
+        `${t('moveToTrashConfirm')} "${file.name}" ${provider} ${t('toProviderTrash')}`,
+      )
+    ) {
       void trashFile(file)
     }
   }
@@ -311,7 +323,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
     view,
     setView,
     error: error || currentQuery.error?.message || '',
-    loading: loading || (!!activeAccountId && (currentQuery.isFetching || (!!term && search.isPending))),
+    loading:
+      loading || (!!activeAccountId && (currentQuery.isFetching || (!!term && search.isPending))),
     uploading,
     uploadProgress,
     searchQuery,

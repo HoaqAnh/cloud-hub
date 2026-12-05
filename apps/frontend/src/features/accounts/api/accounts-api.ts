@@ -8,8 +8,7 @@ export const accountsApi = {
       credentials: 'same-origin',
     }),
   list: () => apiRequest<Account[]>('/api/accounts'),
-  quota: (accountId: string) =>
-    apiRequest<StorageQuota>(`/api/accounts/${accountId}/quota`),
+  quota: (accountId: string) => apiRequest<StorageQuota>(`/api/accounts/${accountId}/quota`),
   disconnect: (accountId: string) =>
     apiRequest<{ disconnected: boolean }>(`/api/accounts/${accountId}`, {
       method: 'DELETE',

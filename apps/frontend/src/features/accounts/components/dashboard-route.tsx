@@ -21,7 +21,9 @@ export function DashboardRoute({ t }: DashboardRouteProps) {
   })
 
   function disconnect(account: Account) {
-    if (window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)) {
+    if (
+      window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)
+    ) {
       state.disconnect(account.id)
     }
   }
@@ -37,8 +39,12 @@ export function DashboardRoute({ t }: DashboardRouteProps) {
       quotas={state.quotas}
       quotaErrors={state.quotaErrors}
       isLoading={state.isLoading}
-      error={state.error ?? state.disconnectError ?? connect.error
-        ?? (cancelled ? new Error(t('storageConnectCancelled')) : null)}
+      error={
+        state.error ??
+        state.disconnectError ??
+        connect.error ??
+        (cancelled ? new Error(t('storageConnectCancelled')) : null)
+      }
       connecting={connect.isPending}
       onConnect={connect.mutate}
       t={t}

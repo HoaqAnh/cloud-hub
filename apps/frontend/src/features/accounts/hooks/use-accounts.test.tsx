@@ -6,11 +6,18 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { accountsApi } from '../api/accounts-api'
 import { useAccounts, useDashboardAccounts } from './use-accounts'
 
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 it('shares account data with Explorer and loads quotas independently on Dashboard', async () => {
   const accounts = ['slow', 'ready', 'error'].map((id) => ({
-    id, provider: 'GOOGLE', displayName: id, email: '', status: 'ACTIVE',
+    id,
+    provider: 'GOOGLE',
+    displayName: id,
+    email: '',
+    status: 'ACTIVE',
   }))
   const quota = { usage: 3, limit: 10, usageInDrive: 3, usageInTrash: 0 }
   vi.spyOn(accountsApi, 'list').mockResolvedValue(accounts)
@@ -19,8 +26,12 @@ it('shares account data with Explorer and loads quotas independently on Dashboar
     if (id === 'error') throw new Error('Unavailable')
     return quota
   })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
   const explorer = renderHook(useAccounts, { wrapper })
   await waitFor(() => expect(explorer.result.current.accounts).toEqual(accounts))
   expect(accountsApi.quota).not.toHaveBeenCalled()

@@ -59,12 +59,7 @@ const explorerRoute = createRoute({
   ),
 })
 
-const routeTree = rootRoute.addChildren([
-  indexRoute,
-  loginRoute,
-  dashboardRoute,
-  explorerRoute,
-])
+const routeTree = rootRoute.addChildren([indexRoute, loginRoute, dashboardRoute, explorerRoute])
 
 const router = createRouter({ routeTree })
 

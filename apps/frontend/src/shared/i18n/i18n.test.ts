@@ -18,8 +18,9 @@ function keysAtMostTwoLevels(value: Record<string, unknown>, prefix = ''): strin
 
 describe('shared translations', () => {
   it('keeps matching keys at no more than two levels', () => {
-    expect(keysAtMostTwoLevels(resources.en.translation).sort())
-      .toEqual(keysAtMostTwoLevels(resources.vi.translation).sort())
+    expect(keysAtMostTwoLevels(resources.en.translation).sort()).toEqual(
+      keysAtMostTwoLevels(resources.vi.translation).sort(),
+    )
   })
 
   it('keeps the stored language or detects Vietnamese browser locales', () => {

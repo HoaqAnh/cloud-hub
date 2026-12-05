@@ -65,7 +65,12 @@ export const explorerApi = {
     destinationFolderId: string | null
     mode: 'COPY' | 'MOVE'
   }) =>
-    apiRequest<{ copiedFile: FileItem; moved: boolean; sourceFileId: string; retryId?: string | null }>('/api/transfers', {
+    apiRequest<{
+      copiedFile: FileItem
+      moved: boolean
+      sourceFileId: string
+      retryId?: string | null
+    }>('/api/transfers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -74,7 +79,9 @@ export const explorerApi = {
   listPendingMoves: () => apiRequest<PendingMove[]>('/api/transfers/pending'),
 
   retryMove: (retryId: string) =>
-    apiRequest<{ moved: boolean }>(`/api/transfers/${encodeURIComponent(retryId)}/retry-source`, { method: 'POST' }),
+    apiRequest<{ moved: boolean }>(`/api/transfers/${encodeURIComponent(retryId)}/retry-source`, {
+      method: 'POST',
+    }),
 
   upload: async (
     accountId: string,
@@ -82,44 +89,49 @@ export const explorerApi = {
     file: File,
     onProgress: (progress: number) => void,
   ) => {
-    const send = (token: string) => new Promise<string | undefined>((resolve, reject) => {
-      const formData = new FormData()
-      formData.append('file', file)
-      const query = folderId ? `?parentId=${encodeURIComponent(folderId)}` : ''
-      const request = new XMLHttpRequest()
-      request.open('POST', `/api/accounts/${accountId}/files${query}`)
-      request.setRequestHeader('Authorization', `Bearer ${token}`)
-      request.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          onProgress(Math.round((event.loaded / event.total) * 100))
-        }
-      }
-      request.onload = () => {
-        if (request.status >= 200 && request.status < 300) {
-          resolve(undefined)
-          return
-        }
-        if (isBearerChallenge(request.status, request.getResponseHeader('WWW-Authenticate'))) {
-          resolve(token)
-          return
-        }
-
-        let message = request.responseText || `Upload failed (${request.status})`
-        let code: string | undefined
-        if (request.responseText) {
-          try {
-            const body = JSON.parse(request.responseText) as { detail?: string; title?: string; code?: string }
-            message = body.detail || body.title || message
-            code = body.code
-          } catch {
-            // The provider may return plain text for upload failures.
+    const send = (token: string) =>
+      new Promise<string | undefined>((resolve, reject) => {
+        const formData = new FormData()
+        formData.append('file', file)
+        const query = folderId ? `?parentId=${encodeURIComponent(folderId)}` : ''
+        const request = new XMLHttpRequest()
+        request.open('POST', `/api/accounts/${accountId}/files${query}`)
+        request.setRequestHeader('Authorization', `Bearer ${token}`)
+        request.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            onProgress(Math.round((event.loaded / event.total) * 100))
           }
         }
-        reject(new ApiError(code ? `${message} [${code}]` : message, request.status, code))
-      }
-      request.onerror = () => reject(new Error('Network error while uploading'))
-      request.send(formData)
-    })
+        request.onload = () => {
+          if (request.status >= 200 && request.status < 300) {
+            resolve(undefined)
+            return
+          }
+          if (isBearerChallenge(request.status, request.getResponseHeader('WWW-Authenticate'))) {
+            resolve(token)
+            return
+          }
+
+          let message = request.responseText || `Upload failed (${request.status})`
+          let code: string | undefined
+          if (request.responseText) {
+            try {
+              const body = JSON.parse(request.responseText) as {
+                detail?: string
+                title?: string
+                code?: string
+              }
+              message = body.detail || body.title || message
+              code = body.code
+            } catch {
+              // The provider may return plain text for upload failures.
+            }
+          }
+          reject(new ApiError(code ? `${message} [${code}]` : message, request.status, code))
+        }
+        request.onerror = () => reject(new Error('Network error while uploading'))
+        request.send(formData)
+      })
     const rejected = await send(await getAccessToken())
     if (rejected) {
       const expiredAgain = await send(await getAccessToken(rejected))
