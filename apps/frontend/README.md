@@ -41,7 +41,7 @@ Use the shadcn/ui CLI to add primitives to the shared package:
 pnpm dlx shadcn@latest add button -c packages/ui
 ```
 
-Use Tailwind utility classes for all application styling. `src/index.css` only imports Tailwind and registers the shared UI package as a Tailwind source; do not add component stylesheets or handwritten CSS rules.
+Use Tailwind utilities for application styling. `src/index.css` imports Tailwind and the shared stylesheet at `packages/ui/src/styles.css`. The shared stylesheet defines the light and dark palettes, registers the shared UI components as a Tailwind source, and loads the bundled Google Sans Flex font. Use semantic utilities such as `bg-card` and `text-muted-foreground` for both themes.
 
 ## Localization
 

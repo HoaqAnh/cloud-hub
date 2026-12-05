@@ -12,7 +12,7 @@ export function FileActions({ file }: { file: FileEntry }) {
             size="icon-sm"
             onClick={file.download}
             aria-label={`Download ${file.name}`}
-            className="text-slate-400 hover:bg-violet-50 hover:text-violet-700"
+            className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <Download className="size-4" />
           </Button>
@@ -22,7 +22,7 @@ export function FileActions({ file }: { file: FileEntry }) {
             onClick={file.copy}
             disabled={file.capabilities?.download === false}
             aria-label={`Copy ${file.name}`}
-            className="text-slate-400 hover:bg-violet-50 hover:text-violet-700"
+            className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <Copy className="size-4" />
           </Button>
@@ -32,7 +32,7 @@ export function FileActions({ file }: { file: FileEntry }) {
             onClick={file.move}
             disabled={file.capabilities?.download === false || file.capabilities?.trash === false}
             aria-label={`Move ${file.name}`}
-            className="text-slate-400 hover:bg-amber-50 hover:text-amber-700"
+            className="text-muted-foreground hover:bg-warning-surface hover:text-warning"
           >
             <ArrowRightLeft className="size-4" />
           </Button>
@@ -44,7 +44,7 @@ export function FileActions({ file }: { file: FileEntry }) {
         onClick={file.rename}
         disabled={file.capabilities?.rename === false}
         aria-label={`Rename ${file.name}`}
-        className="text-slate-400 hover:bg-violet-50 hover:text-violet-700"
+        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
       >
         <Pencil className="size-4" />
       </Button>
@@ -54,7 +54,7 @@ export function FileActions({ file }: { file: FileEntry }) {
         onClick={file.trash}
         disabled={file.capabilities?.trash === false}
         aria-label={`Move ${file.name} to trash`}
-        className="text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+        className="text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
       >
         <Trash2 className="size-4" />
       </Button>

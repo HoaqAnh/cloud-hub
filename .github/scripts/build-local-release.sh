@@ -23,6 +23,7 @@ with ZipFile(sys.argv[1], "w", compression=ZIP_DEFLATED) as archive:
     archive.write("infra/docker-compose.yml", "compose.yaml")
     archive.write("docs/cloud_storage_portal_local_release.md", "README.md")
     archive.write("LICENSE")
+    archive.write("packages/ui/src/fonts/LICENSE", "licenses/Google-Sans-Flex-OFL.txt")
     env = Path(".env.example").read_text(encoding="utf-8")
     archive.writestr(".env.example", env.replace("http://localhost:5173/", "http://localhost:8080/"))
 PY

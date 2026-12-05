@@ -9,7 +9,7 @@ export default function ExplorerRouteView() {
   return (
     <div className="space-y-4">
       {accounts.error && (
-        <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-800">
+        <Alert variant="destructive">
           <AlertDescription>{accounts.error.message}</AlertDescription>
         </Alert>
       )}

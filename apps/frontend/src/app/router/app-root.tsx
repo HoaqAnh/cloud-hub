@@ -9,13 +9,13 @@ import { LoadingPage } from '@/shared/components/loading-page'
 
 function AuthErrorPage({ error, onRetry, t }: { error: Error; onRetry: () => void; t: Translate }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#f7f7fb] px-6">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">{t('unableToVerifySession')}</h1>
-        <Alert variant="destructive" className="mt-4 border-rose-200 bg-rose-50 text-rose-800">
+    <main className="grid min-h-screen place-items-center bg-background px-6">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-7">
+        <h1 className="text-lg font-semibold text-foreground">{t('unableToVerifySession')}</h1>
+        <Alert variant="destructive" className="mt-4">
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-        <Button onClick={onRetry} className="mt-5 bg-violet-600 text-white hover:bg-violet-700">
+        <Button onClick={onRetry} className="mt-5">
           {t('tryAgain')}
         </Button>
       </div>
