@@ -7,8 +7,9 @@ import type { useExplorer } from '../hooks/use-explorer'
 function fileIcon(file: FileItem) {
   if (file.shortcut) return Link2
   if (file.type === 'FOLDER') return Folder
-  if (file.mimeType.startsWith('image/')) return FileImage
-  if (file.mimeType === 'application/pdf' || file.nativeDoc) return FileText
+  if (file.iconKind === 'image' || file.mimeType?.startsWith('image/')) return FileImage
+  if (file.iconKind === 'pdf' || file.mimeType === 'application/pdf' || file.nativeDoc)
+    return FileText
   return File
 }
 
@@ -22,7 +23,7 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
     id: file.id,
     name: file.name,
     accountId,
-    thumbnailUrl: file.thumbnailUrl,
+    hasThumbnail: file.hasThumbnail ?? Boolean(file.thumbnailUrl),
     Icon: fileIcon(file),
     isFolder,
     displayName: file.nativeDoc ? file.name + ' · ' + t('googleDoc') : file.name,

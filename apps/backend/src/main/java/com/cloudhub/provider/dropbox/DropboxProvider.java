@@ -155,7 +155,7 @@ public class DropboxProvider implements CloudProvider {
         if (pageToken == null || pageToken.isBlank()) {
             String path = normalizePath(folderId);
             json = postRpcJson("/2/files/list_folder",
-                "{\"path\":\"" + escapeJson(path) + "\",\"recursive\":false,\"limit\":200}",
+                "{\"path\":\"" + escapeJson(path) + "\",\"recursive\":false,\"limit\":" + Page.SIZE + "}",
                 accessToken);
         } else {
             json = postRpcJson("/2/files/list_folder/continue",
@@ -168,13 +168,22 @@ public class DropboxProvider implements CloudProvider {
     }
 
     @Override
+    public Page<FileItem> listAccountPage(String accessToken, String pageToken, String accountId, String type) {
+        JsonNode json = pageToken == null
+            ? postRpcJson("/2/files/list_folder", "{\"path\":\"\",\"recursive\":true,\"limit\":" + Page.SIZE + "}", accessToken)
+            : postRpcJson("/2/files/list_folder/continue", "{\"cursor\":\"" + escapeJson(pageToken) + "\"}", accessToken);
+        return new Page<>(mapEntries(json.path("entries"), accountId),
+            json.path("has_more").asBoolean(false) ? json.path("cursor").asText() : null);
+    }
+
+    @Override
     public Page<FileItem> search(String accessToken, String query, String folderId,
                                  String pageToken, String accountId, String type, String sort) {
         JsonNode json;
         if (pageToken == null || pageToken.isBlank()) {
             String body = "{\"query\":\"" + escapeJson(query == null ? "" : query)
                 + "\",\"options\":{\"path\":\"" + escapeJson(normalizePath(folderId))
-                + "\",\"max_results\":200}}";
+                + "\",\"max_results\":" + Page.SIZE + "}}";
             json = postRpcJson("/2/files/search_v2", body, accessToken);
         } else {
             json = postRpcJson("/2/files/search/continue_v2",
@@ -411,7 +420,7 @@ public class DropboxProvider implements CloudProvider {
     private List<FileItem> filterAndSort(List<FileItem> items, String type, String sort) {
         List<FileItem> result = new ArrayList<>();
         for (FileItem item : items) {
-            if (matchesType(item, type)) result.add(item);
+            if (com.cloudhub.provider.FileTypeFilter.matches(item, type)) result.add(item);
         }
         Comparator<FileItem> comparator = switch (sort == null ? "name" : sort) {
             case "name-desc" -> Comparator.comparing(FileItem::name, String.CASE_INSENSITIVE_ORDER).reversed();
@@ -425,16 +434,6 @@ public class DropboxProvider implements CloudProvider {
         return result;
     }
 
-    private boolean matchesType(FileItem item, String type) {
-        if (type == null || type.isBlank() || "all".equalsIgnoreCase(type)) return true;
-        return switch (type.toLowerCase(Locale.ROOT)) {
-            case "folder" -> "FOLDER".equals(item.type());
-            case "image" -> item.mimeType().startsWith("image/");
-            case "pdf" -> "application/pdf".equals(item.mimeType());
-            case "file" -> "FILE".equals(item.type());
-            default -> true;
-        };
-    }
 
     private String normalizePath(String folderId) {
         if (folderId == null || folderId.isBlank()) return "";

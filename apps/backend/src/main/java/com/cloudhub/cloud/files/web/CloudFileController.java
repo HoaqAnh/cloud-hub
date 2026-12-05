@@ -47,6 +47,12 @@ public class CloudFileController {
         return FilePageResponse.from(files.list(ApiIdentity.userId(principal), accountId, folderId, pageToken, type, sort));
     }
 
+    @GetMapping("/catalog")
+    public FilePageResponse catalog(@PathVariable UUID accountId, @RequestParam(defaultValue = "all") String type,
+                                    @RequestParam(required = false) String pageToken, Principal principal) {
+        return FilePageResponse.from(files.catalog(ApiIdentity.userId(principal), accountId, pageToken, type));
+    }
+
     @GetMapping("/files/{fileId}")
     public FileItem getFile(@PathVariable UUID accountId, @PathVariable String fileId, Principal principal) {
         return files.metadata(ApiIdentity.userId(principal), accountId, fileId);

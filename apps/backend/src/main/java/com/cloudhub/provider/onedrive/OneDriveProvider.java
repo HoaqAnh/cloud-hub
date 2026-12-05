@@ -170,11 +170,25 @@ public class OneDriveProvider implements CloudProvider {
             String base = folderId == null || folderId.isBlank()
                 ? "https://graph.microsoft.com/v1.0/me/drive/root/children"
                 : "https://graph.microsoft.com/v1.0/me/drive/items/" + encodePath(folderId) + "/children";
-            url = base + "?$top=200&$select=id,name,size,file,folder,parentReference,lastModifiedDateTime,remoteItem";
+            url = base + "?$top=" + Page.SIZE + "&$select=id,name,size,file,folder,parentReference,lastModifiedDateTime,remoteItem";
         }
         JsonNode json = getJson(url, accessToken);
         List<FileItem> items = mapItems(json.path("value"), accountId);
         items = filterAndSort(items, type, sort);
+        return new Page<>(items, json.path("@odata.nextLink").asText(null));
+    }
+
+    @Override
+    public Page<FileItem> listAccountPage(String accessToken, String pageToken, String accountId, String type) {
+        if (pageToken != null && !pageToken.startsWith("https://graph.microsoft.com/v1.0/")) throw new IllegalArgumentException("Invalid continuation");
+        String url = pageToken == null
+            ? "https://graph.microsoft.com/v1.0/me/drive/root/delta?$top=" + Page.SIZE + "&$select=id,name,size,file,folder,root,parentReference,lastModifiedDateTime,remoteItem,deleted"
+            : pageToken;
+        JsonNode json = getJson(url, accessToken);
+        List<FileItem> items = new ArrayList<>();
+        for (JsonNode node : json.path("value")) {
+            if ((node.has("file") || node.has("folder")) && !node.has("root") && !node.has("deleted")) items.add(mapItem(node, accountId));
+        }
         return new Page<>(items, json.path("@odata.nextLink").asText(null));
     }
 
@@ -194,7 +208,7 @@ public class OneDriveProvider implements CloudProvider {
         } else {
             String escaped = (query == null ? "" : query).replace("'", "''");
             url = "https://graph.microsoft.com/v1.0/me/drive/root/search(q='" + encode(escaped)
-                + "')?$top=200&$select=id,name,size,file,folder,parentReference,lastModifiedDateTime,remoteItem";
+                + "')?$top=" + Page.SIZE + "&$select=id,name,size,file,folder,parentReference,lastModifiedDateTime,remoteItem";
         }
         JsonNode json = getJson(url, accessToken);
         List<FileItem> items = mapItems(json.path("value"), accountId);
@@ -436,7 +450,7 @@ public class OneDriveProvider implements CloudProvider {
     private List<FileItem> filterAndSort(List<FileItem> items, String type, String sort) {
         List<FileItem> result = new ArrayList<>();
         for (FileItem item : items) {
-            if (matchesType(item, type)) result.add(item);
+            if (com.cloudhub.provider.FileTypeFilter.matches(item, type)) result.add(item);
         }
         Comparator<FileItem> comparator = switch (sort == null ? "name" : sort) {
             case "name-desc" -> Comparator.comparing(FileItem::name, String.CASE_INSENSITIVE_ORDER).reversed();
@@ -450,16 +464,6 @@ public class OneDriveProvider implements CloudProvider {
         return result;
     }
 
-    private boolean matchesType(FileItem item, String type) {
-        if (type == null || type.isBlank() || "all".equalsIgnoreCase(type)) return true;
-        return switch (type.toLowerCase(Locale.ROOT)) {
-            case "folder" -> "FOLDER".equals(item.type());
-            case "image" -> item.mimeType().startsWith("image/");
-            case "pdf" -> "application/pdf".equals(item.mimeType());
-            case "file" -> "FILE".equals(item.type());
-            default -> true;
-        };
-    }
 
     private JsonNode getJson(String url, String accessToken) {
         return sendJson(HttpRequest.newBuilder(URI.create(url))

@@ -11,11 +11,18 @@ export const explorerApi = {
     pageToken: string,
     type: string,
     sort: string,
+    signal?: AbortSignal,
   ) => {
     const query = new URLSearchParams({ type, sort })
     if (parentId) query.set('folderId', parentId)
     if (pageToken) query.set('pageToken', pageToken)
-    return apiRequest<FilePage>(`/api/accounts/${accountId}/files?${query}`)
+    return apiRequest<FilePage>(`/api/accounts/${accountId}/files?${query}`, { signal })
+  },
+
+  catalog: (id: string, type: string, token: string, signal: AbortSignal) => {
+    const params = new URLSearchParams({ type })
+    if (token) params.set('pageToken', token)
+    return apiRequest<FilePage>(`/api/accounts/${id}/catalog?${params}`, { signal })
   },
 
   search: (query: string, type: string, sort: string, providers: string) => {

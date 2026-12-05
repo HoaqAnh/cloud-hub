@@ -29,14 +29,16 @@ export interface FileItem {
   accountId?: string
   name: string
   type: 'FILE' | 'FOLDER'
-  mimeType: string
-  size: number | null
-  modifiedAt: string | null
-  shortcut: boolean
-  shortcutTargetId: string | null
-  nativeDoc: boolean
-  thumbnailUrl: string | null
-  previewable: boolean
+  iconKind?: 'image' | 'pdf'
+  hasThumbnail?: boolean
+  mimeType?: string
+  size?: number | null
+  modifiedAt?: string | null
+  shortcut?: boolean
+  shortcutTargetId?: string | null
+  nativeDoc?: boolean
+  thumbnailUrl?: string | null
+  previewable?: boolean
 }
 
 export interface Breadcrumb {

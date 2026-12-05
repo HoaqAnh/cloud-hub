@@ -3,7 +3,7 @@ package com.cloudhub.cloud.search.web;
 import com.cloudhub.cloud.search.application.CloudSearchService;
 import com.cloudhub.cloud.search.application.CloudSearchService.Options;
 import com.cloudhub.cloud.search.application.CloudSearchService.SearchGroup;
-import com.cloudhub.provider.FileItem;
+import com.cloudhub.web.ExplorerItemResponse;
 import com.cloudhub.security.ApiIdentity;
 import com.cloudhub.web.FilePageResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -46,10 +46,10 @@ public class CloudSearchController {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record SearchGroupResponse(String accountId, String accountName, String provider, String status,
-                                      List<FileItem> items, String nextPageToken, String error) {
+                                      List<ExplorerItemResponse> items, String nextPageToken, String error) {
         private static SearchGroupResponse from(SearchGroup group) {
             return new SearchGroupResponse(group.accountId(), group.accountName(), group.provider(), group.status(),
-                group.items(), group.nextPageToken(), group.error());
+                group.items().stream().map(ExplorerItemResponse::from).toList(), group.nextPageToken(), group.error());
         }
     }
 }

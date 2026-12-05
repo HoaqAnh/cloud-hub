@@ -172,7 +172,7 @@ public class GoogleDriveProvider implements CloudProvider {
         String fields = "nextPageToken,files(id,name,mimeType,size,modifiedTime,parents,shortcutDetails,thumbnailLink)";
         String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(q)
             + "&fields=" + encode(fields)
-            + "&pageSize=100"
+            + "&pageSize=" + Page.SIZE
             + "&orderBy=" + encodeOrder(sort);
         if (pageToken != null && !pageToken.isBlank()) url += "&pageToken=" + encode(pageToken);
 
@@ -181,7 +181,12 @@ public class GoogleDriveProvider implements CloudProvider {
         for (JsonNode file : json.path("files")) {
             items.add(mapFile(file, accountId));
         }
-        return new Page<>(items, json.path("nextPageToken").asText(null));
+        return new Page<>(items.stream().filter(item -> com.cloudhub.provider.FileTypeFilter.matches(item, type)).toList(), json.path("nextPageToken").asText(null));
+    }
+
+    @Override
+    public Page<FileItem> listAccountPage(String accessToken, String pageToken, String accountId, String type) {
+        return search(accessToken, null, null, pageToken, accountId, type, "name");
     }
 
     @Override
@@ -205,13 +210,13 @@ public class GoogleDriveProvider implements CloudProvider {
         String fields = "nextPageToken,files(id,name,mimeType,size,modifiedTime,parents,shortcutDetails,thumbnailLink)";
         String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(q)
             + "&fields=" + encode(fields)
-            + "&pageSize=100"
+            + "&pageSize=" + Page.SIZE
             + "&orderBy=" + encodeOrder(sort);
         if (pageToken != null && !pageToken.isBlank()) url += "&pageToken=" + encode(pageToken);
         JsonNode json = getJson(url, accessToken);
         List<FileItem> items = new ArrayList<>();
         for (JsonNode file : json.path("files")) items.add(mapFile(file, accountId));
-        return new Page<>(items, json.path("nextPageToken").asText(null));
+        return new Page<>(items.stream().filter(item -> com.cloudhub.provider.FileTypeFilter.matches(item, type)).toList(), json.path("nextPageToken").asText(null));
     }
 
     private JsonNode getJson(String url, String accessToken) {
@@ -473,8 +478,8 @@ public class GoogleDriveProvider implements CloudProvider {
         if (type == null || type.isBlank() || "all".equalsIgnoreCase(type)) return query;
         return switch (type.toLowerCase(Locale.ROOT)) {
             case "folder" -> query + " and mimeType='application/vnd.google-apps.folder'";
-            case "image" -> query + " and mimeType contains 'image/'";
-            case "pdf" -> query + " and mimeType='application/pdf'";
+            case "image" -> query + " and (mimeType contains 'image/' or mimeType='application/octet-stream')";
+            case "pdf" -> query + " and (mimeType='application/pdf' or mimeType='application/octet-stream')";
             case "file" -> query + " and mimeType!='application/vnd.google-apps.folder'";
             default -> query;
         };

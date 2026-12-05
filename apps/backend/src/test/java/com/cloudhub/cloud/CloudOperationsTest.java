@@ -194,7 +194,9 @@ class CloudOperationsTest {
         User owner = user();
         CloudAccount source = account(owner, "search-access", null, Instant.now().plusSeconds(3600));
         var bearer = bearer(owner);
-        doReturn(new Page<>(List.of(), null)).when(google)
+        var row = new com.cloudhub.provider.FileItem("file", source.getId().toString(), ProviderType.GOOGLE,
+            "report.pdf", "FILE", "application/pdf", 0L, null, "parent", false, null, false, "thumbnail-link", true);
+        doReturn(new Page<>(List.of(row), null)).when(google)
             .listRoot("search-access", null, null, source.getId().toString(), "all", "name");
         doReturn(new Page<>(List.of(), null)).when(google)
             .search("search-access", "report", null, null, source.getId().toString(), "all", "name");
@@ -207,7 +209,17 @@ class CloudOperationsTest {
             .andExpect(jsonPath("$[0].email").value(""))
             .andExpect(jsonPath("$[0].capabilities.download").value(true));
         mvc.perform(get("/api/accounts/{id}/files", source.getId()).header("Authorization", bearer))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.nextPageToken").value(""));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.nextPageToken").value(""))
+            .andExpect(jsonPath("$.items[0].size").value(0))
+            .andExpect(jsonPath("$.items[0].iconKind").value("pdf"))
+            .andExpect(jsonPath("$.items[0].hasThumbnail").value(true))
+            .andExpect(jsonPath("$.items[0].previewable").value(true))
+            .andExpect(jsonPath("$.items[0].shortcut").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].modifiedAt").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].thumbnailUrl").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].parentId").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].provider").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].accountId").doesNotHaveJsonPath());
         mvc.perform(get("/api/search").param("q", "report").param("accountId", source.getId().toString())
                 .header("Authorization", bearer))
             .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty())
