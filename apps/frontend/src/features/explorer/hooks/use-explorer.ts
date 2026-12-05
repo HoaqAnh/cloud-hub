@@ -53,12 +53,15 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setLoading(true)
     setError('')
     try {
-      const target = await explorerApi.getFile(activeAccountId, file.shortcutTargetId)
+      const target = await explorerApi.getFile(
+        file.accountId ?? activeAccountId,
+        file.shortcutTargetId,
+      )
       if (target.type === 'FOLDER') {
         setBreadcrumbs((current) => [...current, { id: target.id, name: target.name }])
         setFolderId(target.id)
       } else {
-        previewFile(target)
+        previewFile({ ...target, accountId: file.accountId ?? activeAccountId })
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not resolve shortcut')
@@ -98,7 +101,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   function previewFile(file: FileItem) {
-    void openFile(file, file.previewable)
+    void openFile(file, file.previewable ?? false)
   }
 
   async function createFolder(name: string) {
@@ -189,6 +192,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     ...transfers,
     view,
     setView,
+    actionError: error,
     error: error || listing.error,
     loading: loading || listing.loading,
     uploading,

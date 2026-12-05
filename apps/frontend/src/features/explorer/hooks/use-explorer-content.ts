@@ -1,8 +1,18 @@
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from 'react'
+import { useCombinedFiles } from './use-combined-files'
+
 import type { Account } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { fileEntry } from '../utils/file-entry'
+
 import { useExplorer } from './use-explorer'
 
 export function useExplorerContent(accounts: Account[], t: Translate) {
@@ -16,6 +26,35 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
   const searching = Boolean(state.searchQuery.trim())
   const [driveScope, setDriveScope] = useState<string | null>(null)
   const overview = driveScope !== null && !searching && accounts.length > 0
+  const combined = overview && driveScope === 'all'
+  const catalog = useCombinedFiles(accounts, combined, state.fileType, state.sort)
+  const files = combined ? catalog.files : state.files
+  const loading = combined ? catalog.query.isFetching : state.loading
+  const nextPageToken = combined ? catalog.query.hasNextPage : state.nextPageToken
+  const { fetchNextPage } = catalog.query
+  const { loadMore: loadFolderPage } = state
+  const loadMore = useCallback(() => {
+    if (combined) void fetchNextPage({ cancelRefetch: false })
+    else loadFolderPage()
+  }, [combined, fetchNextPage, loadFolderPage])
+  const sentinel = useRef<HTMLDivElement>(null)
+  const error = combined ? state.actionError || catalog.query.error?.message : state.error
+  useEffect(() => {
+    const node = sentinel.current
+    if (!node || !nextPageToken || loading || error || typeof IntersectionObserver === 'undefined')
+      return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect()
+          loadMore()
+        }
+      },
+      { rootMargin: '160px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [nextPageToken, loading, error, loadMore])
   const activeProvider = accounts.find((account) => account.id === state.activeAccountId)?.provider
   const drives = accountChoices.filter(
     (account) => driveScope === 'all' || account.provider === driveScope,
@@ -50,6 +89,14 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     ...state,
     searching,
     overview,
+    catalogErrors: combined ? catalog.errors : [],
+    showDrives: overview && !combined,
+    combined,
+    loading,
+    error,
+    nextPageToken,
+    loadMore,
+    sentinel,
     drives,
     providers,
     chooseProvider,
@@ -76,14 +123,31 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     transferOpenChanged: (open: boolean) => {
       if (!open && !state.transferring) state.setTransferTarget(null)
     },
-    files: state.files.map((file) => fileEntry(file, state, t)),
-    breadcrumbs: state.breadcrumbs.map((crumb, index) => ({
-      ...crumb,
-      key: (crumb.id ?? 'root') + '-' + index,
-      first: index === 0,
-      last: index === state.breadcrumbs.length - 1,
-      open: () => state.navigateBreadcrumb(index),
-    })),
+    files: files.map((file) =>
+      fileEntry(
+        file,
+        {
+          ...state,
+          navigateFolder: (item) => {
+            if (combined && item.accountId && (item.type === 'FOLDER' || item.shortcut))
+              openDrive(item.accountId)
+            state.navigateFolder(item)
+          },
+        },
+        t,
+      ),
+    ),
+    breadcrumbs: (combined ? [{ id: undefined, name: t('allFiles') }] : state.breadcrumbs).map(
+      (crumb, index) => ({
+        ...crumb,
+        key: (crumb.id ?? 'root') + '-' + index,
+        first: index === 0,
+        last: index === state.breadcrumbs.length - 1,
+        open: () => {
+          if (!combined) state.navigateBreadcrumb(index)
+        },
+      }),
+    ),
     searchGroups: state.searchGroups.map((group) => ({
       ...group,
       providerLabel: providerLabel(group.provider),

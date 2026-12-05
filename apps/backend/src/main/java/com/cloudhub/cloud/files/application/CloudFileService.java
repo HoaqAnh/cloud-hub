@@ -28,6 +28,13 @@ public class CloudFileService {
         return access.provider().listRoot(access.token(), folderId, pageToken, accountId.toString(), type, sort);
     }
 
+    public Page<FileItem> catalog(UUID userId, UUID accountId, String token, String type) {
+        var access = access(userId, accountId);
+        var page = access.provider().listAccountPage(access.token(), token, accountId.toString(), type);
+        var items = page.items().stream().filter(item -> com.cloudhub.provider.FileTypeFilter.matches(item, type)).toList();
+        return new Page<>(items, page.nextPageToken());
+    }
+
     public FileItem metadata(UUID userId, UUID accountId, String fileId) {
         var access = access(userId, accountId);
         return access.provider().getMetadata(access.token(), fileId, accountId.toString());

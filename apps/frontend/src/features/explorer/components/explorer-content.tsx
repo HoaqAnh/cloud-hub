@@ -28,6 +28,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
@@ -113,7 +114,7 @@ function FileCard({ file }: { file: FileEntry }) {
               : 'bg-muted text-muted-foreground'
           }`}
         >
-          {file.thumbnailUrl && file.accountId ? (
+          {file.hasThumbnail && file.accountId ? (
             <FileThumbnail
               key={file.key}
               accountId={file.accountId}
@@ -211,7 +212,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <Button
             variant="outline"
             onClick={state.refresh}
-            disabled={state.overview || !state.activeAccountId || state.loading}
+            disabled={state.showDrives || !state.activeAccountId || state.loading}
           >
             <RefreshCw className={`size-4 ${state.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
@@ -281,6 +282,8 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 <SelectItem value="all">{t('allTypes')}</SelectItem>
                 <SelectItem value="folder">{t('folders')}</SelectItem>
                 <SelectItem value="image">{t('images')}</SelectItem>
+                <SelectItem value="doc">{t('word')}</SelectItem>
+                <SelectItem value="excel">{t('excel')}</SelectItem>
                 <SelectItem value="pdf">{t('pdf')}</SelectItem>
                 <SelectItem value="file">{t('files')}</SelectItem>
               </SelectContent>
@@ -342,7 +345,12 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           </div>
         </div>
 
-        {state.overview ? (
+        {state.catalogErrors.map((error) => (
+          <Alert key={error.id} variant="destructive">
+            <AlertDescription>{error.message}</AlertDescription>
+          </Alert>
+        ))}
+        {state.showDrives ? (
           <ul className="divide-y divide-border">
             {state.drives.map((account) => (
               <li key={account.id}>
@@ -469,11 +477,8 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 <RefreshCw className="size-4 animate-spin text-accent-foreground" />
                 {t('loadingAccounts')}
               </div>
-            ) : state.loading && state.files.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground">
-                <RefreshCw className="size-4 animate-spin text-accent-foreground" />
-                {t('loading')}...
-              </div>
+            ) : (state.loading || state.nextPageToken) && state.files.length === 0 ? (
+              <Skeleton role="status" aria-label={t('loading')} className="my-2 h-16 w-full" />
             ) : state.files.length === 0 ? (
               <EmptyState
                 hasAccount={state.hasAccount}
@@ -502,14 +507,14 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             )}
 
             {state.nextPageToken && (
-              <div className="border-t border-border p-4">
+              <div ref={state.sentinel} className="border-t border-border p-4">
                 <Button
                   variant="outline"
                   onClick={state.loadMore}
                   disabled={state.loading}
                   className="w-full border-border bg-card text-foreground hover:bg-muted"
                 >
-                  {state.loading ? <RefreshCw className="size-4 animate-spin" /> : null}
+                  {state.loading && <Skeleton className="h-3 w-12" />}
                   {t('loadMore')}
                 </Button>
               </div>

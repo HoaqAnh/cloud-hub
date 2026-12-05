@@ -5,6 +5,7 @@ import type { PropsWithChildren } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Account, FileItem } from '@cloudhub/contracts'
 import { explorerApi } from '../api/explorer-api'
+import { useExplorerContent } from './use-explorer-content'
 import { useExplorer } from './use-explorer'
 
 const accounts: Account[] = [
@@ -119,4 +120,27 @@ it('uploads into the open folder and copies the selected file to the chosen dest
     mode: 'COPY',
   })
   expect(result.current.transferTarget).toBeNull()
+})
+
+it('combines paginated roots and opens a folder in its source account', async () => {
+  const connected: Account[] = [...accounts, { ...accounts[0], id: 'two', provider: 'DROPBOX' }]
+  vi.spyOn(explorerApi, 'listPendingMoves').mockResolvedValue([])
+  const list = vi.spyOn(explorerApi, 'listFiles').mockImplementation(async (id, folder, token) => ({
+    items: folder ? [] : [{ ...file, type: 'FOLDER', id: token || file.id, name: token || id }],
+    nextPageToken: id === 'two' && !folder && !token ? 'extra' : '',
+  }))
+  const client = new QueryClient()
+  const { result } = renderHook(() => useExplorerContent(connected, (key) => key), {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  act(() => result.current.chooseProvider('all'))
+  await waitFor(() => expect(result.current.files).toHaveLength(2))
+  act(() => result.current.loadMore())
+  await waitFor(() =>
+    expect(result.current.files.map((item) => item.name)).toEqual(['extra', 'one', 'two']),
+  )
+  act(() => result.current.files[2].open())
+  await waitFor(() => expect(list).toHaveBeenCalledWith('two', file.id, '', 'all', 'name'))
 })

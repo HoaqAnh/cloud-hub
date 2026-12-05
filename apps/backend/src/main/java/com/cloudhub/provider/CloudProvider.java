@@ -17,6 +17,7 @@ public interface CloudProvider {
     StorageQuota getQuota(String accessToken);
     Page<FileItem> listRoot(String accessToken, String folderId, String pageToken, String accountId, String type, String sort);
     Page<FileItem> search(String accessToken, String query, String folderId, String pageToken, String accountId, String type, String sort);
+    Page<FileItem> listAccountPage(String accessToken, String pageToken, String accountId, String type);
     FileItem getMetadata(String accessToken, String fileId, String accountId);
     DownloadStream download(String accessToken, String fileId);
     DownloadStream thumbnail(String accessToken, String fileId);
