@@ -97,13 +97,11 @@ export function TransferDialog(props: TransferDialogProps) {
 
 function DestinationFolders(props: DestinationFolderProps) {
   const { accountId, mode, pending, partialMove, error, onCancel, t } = props
-  const browser = useDestinationFolders(accountId, !partialMove, t)
+  const browser = useDestinationFolders(accountId, !partialMove, t, undefined, props.onTransfer)
   const { folderPath } = browser
   return (
     <>
-      {accountId && !partialMove && (
-        <FolderPicker browser={browser} pending={pending} t={t} />
-      )}
+      {accountId && !partialMove && <FolderPicker browser={browser} pending={pending} t={t} />}
       {partialMove && (
         <div role="status" className="break-words text-sm">
           <p>{t('partialMove')}</p>
@@ -121,7 +119,7 @@ function DestinationFolders(props: DestinationFolderProps) {
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           {partialMove ? t('close') : t('cancel')}
         </Button>
-        <Button type="button" disabled={pending || !accountId} onClick={() => props.onTransfer(browser.folder?.id)}>
+        <Button type="button" disabled={pending || !accountId} onClick={browser.transfer}>
           {pending
             ? t('loading')
             : partialMove

@@ -217,7 +217,7 @@ class CloudOperationsTest {
             .andExpect(jsonPath("$.items[0].shortcut").doesNotHaveJsonPath())
             .andExpect(jsonPath("$.items[0].modifiedAt").doesNotHaveJsonPath())
             .andExpect(jsonPath("$.items[0].thumbnailUrl").doesNotHaveJsonPath())
-            .andExpect(jsonPath("$.items[0].parentId").doesNotHaveJsonPath())
+            .andExpect(jsonPath("$.items[0].parentId").value("parent"))
             .andExpect(jsonPath("$.items[0].provider").doesNotHaveJsonPath())
             .andExpect(jsonPath("$.items[0].accountId").doesNotHaveJsonPath());
         mvc.perform(get("/api/search").param("q", "report").param("accountId", source.getId().toString())

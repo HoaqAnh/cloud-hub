@@ -13,6 +13,9 @@ import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { fileEntry } from '../utils/file-entry'
 
+import type { BatchRequest } from '../types'
+import { useUploadDrop } from './use-upload-drop'
+import { useFolderMove } from './use-folder-move'
 import { useExplorer } from './use-explorer'
 
 export function useExplorerContent(accounts: Account[], t: Translate) {
@@ -26,6 +29,17 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
   const searching = Boolean(state.searchQuery.trim())
   const [driveScope, setDriveScope] = useState<string | null>(null)
   const overview = driveScope !== null && !searching && accounts.length > 0
+  const [batch, setBatch] = useState<BatchRequest | null>(null)
+  const folderMove = useFolderMove(state.refreshFiles)
+  const uploadReason =
+    overview || searching || !state.activeAccountId
+      ? t('openUploadFolder')
+      : state.selectedCapabilities?.upload === false
+        ? t('uploadUnavailable')
+        : state.uploading
+          ? t('uploading')
+          : ''
+  const drop = useUploadDrop(uploadReason, state.uploadFiles)
   const combined = overview && driveScope === 'all'
   const catalog = useCombinedFiles(accounts, combined, state.fileType, state.sort)
   const files = combined ? catalog.files : state.files
@@ -87,6 +101,12 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
 
   return {
     ...state,
+    batch,
+    setBatch,
+    closeBatch: () => setBatch(null),
+    folderMove,
+    drop,
+    uploadReason,
     searching,
     overview,
     catalogErrors: combined ? catalog.errors : [],

@@ -3,7 +3,13 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { explorerApi } from '../api/explorer-api'
 import type { Translate } from '@cloudhub/i18n'
 
-export function useDestinationFolders(accountId: string, enabled: boolean, t: Translate) {
+export function useDestinationFolders(
+  accountId: string,
+  enabled: boolean,
+  t: Translate,
+  onFolder?: (id?: string) => void,
+  onTransfer?: (id?: string) => void,
+) {
   const [path, setPath] = useState<{ id: string; name: string }[]>([])
   const folder = path.at(-1)
   const folderPath = [t('root'), ...path.map((item) => item.name)].join(' / ')
@@ -21,13 +27,19 @@ export function useDestinationFolders(accountId: string, enabled: boolean, t: Tr
   return {
     folder,
     folderPath,
-    parentId: path.at(-2)?.id,
+    transfer: () => onTransfer?.(folder?.id),
     folders,
     items: items.map((item) => ({
       ...item,
-      open: () => setPath([...path, { id: item.id, name: item.name }]),
+      open: () => {
+        setPath([...path, { id: item.id, name: item.name }])
+        onFolder?.(item.id)
+      },
     })),
-    up: () => setPath(path.slice(0, -1)),
+    up: () => {
+      setPath(path.slice(0, -1))
+      onFolder?.(path.at(-2)?.id)
+    },
     more: () => void folders.fetchNextPage(),
     retry: () => void (folders.isFetchNextPageError ? folders.fetchNextPage() : folders.refetch()),
   }

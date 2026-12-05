@@ -144,3 +144,44 @@ it('combines paginated roots and opens a folder in its source account', async ()
   act(() => result.current.files[2].open())
   await waitFor(() => expect(list).toHaveBeenCalledWith('two', file.id, '', 'all', 'name'))
 })
+
+it('keeps the original upload destination after navigation and reports each file independently', async () => {
+  const folder = { ...file, id: 'folder', type: 'FOLDER' as const }
+  vi.spyOn(explorerApi, 'listPendingMoves').mockResolvedValue([])
+  vi.spyOn(explorerApi, 'listFiles').mockResolvedValue({ items: [folder], nextPageToken: '' })
+  let release: () => void = () => {}
+  const upload = vi
+    .spyOn(explorerApi, 'upload')
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+    )
+    .mockRejectedValueOnce(new Error('quota'))
+    .mockResolvedValueOnce(undefined)
+  const client = new QueryClient()
+  const { result } = renderHook(() => useExplorer(accounts, (key) => key), {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  await waitFor(() => expect(result.current.files).toHaveLength(1))
+  act(() => result.current.navigateFolder(folder))
+  const files = ['first', 'second', 'third'].map((name) => new File(['data'], name))
+  let pending: Promise<void>
+  act(() => {
+    pending = result.current.uploadFiles(files)
+  })
+  act(() => result.current.navigateBreadcrumb(0))
+  await act(async () => {
+    release()
+    await pending
+  })
+  expect(upload.mock.calls.map(([account, parent, item]) => [account, parent, item.name])).toEqual(
+    files.map((item) => ['one', 'folder', item.name]),
+  )
+  expect(
+    result.current.uploadItems.map((item) => result.current.uploadRows[item.key].status),
+  ).toEqual(['done', 'failed', 'done'])
+})

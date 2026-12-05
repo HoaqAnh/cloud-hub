@@ -15,7 +15,8 @@ function fileIcon(file: FileItem) {
 
 export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>, t: Translate) {
   const accountId = file.accountId ?? state.activeAccountId
-  const capabilities = state.accounts.find((account) => account.id === accountId)?.capabilities
+  const account = state.accounts.find((account) => account.id === accountId)
+  const capabilities = account?.capabilities
   const isFolder = file.type === 'FOLDER'
   const size = formatSize(file.size)
   return {
@@ -23,6 +24,7 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
     item: file,
     id: file.id,
     name: file.name,
+    provider: account?.provider,
     accountId,
     hasThumbnail: file.hasThumbnail ?? Boolean(file.thumbnailUrl),
     Icon: fileIcon(file),

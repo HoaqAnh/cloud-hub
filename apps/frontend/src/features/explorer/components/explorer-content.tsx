@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { BatchActionDialog, type BatchRequest } from './batch-action-dialog'
+import { BatchActionDialog } from './batch-action-dialog'
 import {
   ArrowUpDown,
   ChevronRight,
@@ -32,7 +31,6 @@ import {
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
-import { useUploadDrop } from '../hooks/use-upload-drop'
 import { BatchResults } from './batch-results'
 import { FileCollection } from './file-collection'
 import { TransferDialog } from './transfer-dialog'
@@ -75,10 +73,8 @@ function EmptyState({
 }
 
 export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
-  const [batch, setBatch] = useState<BatchRequest | null>(null)
   const state = useExplorerContent(accounts, t)
-  const uploadReason = state.overview || state.searching || !state.activeAccountId ? t('openUploadFolder') : state.selectedCapabilities?.upload === false ? t('uploadUnavailable') : state.uploading ? t('uploading') : ''
-  const drop = useUploadDrop(uploadReason,state.uploadFiles)
+  const { batch, setBatch, closeBatch, folderMove, drop, uploadReason } = state
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -108,10 +104,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Plus className="size-4" />
             {t('newFolder')}
           </Button>
-          <Button
-            onClick={state.chooseFile}
-            disabled={!!uploadReason}
-          >
+          <Button onClick={state.chooseFile} disabled={!!uploadReason}>
             <Upload className="size-4" />
             {t('upload')}
           </Button>
@@ -163,9 +156,34 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <section {...drop.handlers} className="min-w-0 border-y border-border data-[over=true]:ring-2 data-[over=true]:ring-primary" data-over={drop.over}>
-        {(drop.over || drop.error) && <Alert><AlertDescription>{drop.over ? uploadReason || t('dropUpload') : drop.error}</AlertDescription></Alert>}
-        {state.uploadItems.length > 0 && <BatchResults items={state.uploadItems} rows={state.uploadRows} t={t}/>}
+      <section
+        {...drop.handlers}
+        className="min-w-0 border-y border-border data-[over=true]:ring-2 data-[over=true]:ring-primary"
+        data-over={drop.over}
+      >
+        {(drop.over || drop.error) && (
+          <Alert>
+            <AlertDescription>
+              {drop.over ? uploadReason || t('dropUpload') : drop.error}
+            </AlertDescription>
+          </Alert>
+        )}
+        {folderMove.files.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('move')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BatchResults items={folderMove.files} rows={folderMove.rows} t={t} />
+              <Button variant="outline" disabled={folderMove.running} onClick={folderMove.close}>
+                {t('close')}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+        {state.uploadItems.length > 0 && (
+          <BatchResults items={state.uploadItems} rows={state.uploadRows} t={t} />
+        )}
         <div className="flex flex-col gap-3 border-b border-border py-3 lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -382,7 +400,14 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 t={t}
               />
             ) : (
-              <FileCollection onAction={setBatch} files={state.files} view={state.view} t={t} accounts={accounts} />
+              <FileCollection
+                onFolderMove={folderMove.move}
+                onAction={setBatch}
+                files={state.files}
+                view={state.view}
+                t={t}
+                accounts={accounts}
+              />
             )}
 
             {state.nextPageToken && (
@@ -402,7 +427,15 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         )}
       </section>
 
-      {batch && <BatchActionDialog request={batch} accounts={accounts} refresh={state.refreshFiles} close={() => setBatch(null)} t={t} />}
+      {batch && (
+        <BatchActionDialog
+          request={batch}
+          accounts={accounts}
+          refresh={state.refreshFiles}
+          close={closeBatch}
+          t={t}
+        />
+      )}
       <TransferDialog
         target={state.transferTarget}
         accounts={accounts}

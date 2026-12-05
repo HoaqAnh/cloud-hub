@@ -144,5 +144,9 @@
   "noBatchDestination": "No writable destination is available for every file. Check source permissions and connected accounts.",
   "openUploadFolder": "Open an account folder to upload files.",
   "uploadUnavailable": "This account does not allow uploads.",
-  "dropUpload": "Drop files to upload here"
+  "dropUpload": "Drop files to upload here",
+  "moveHere": "Move here",
+  "alreadyInFolder": "A selected file is already in this folder.",
+  "folderMoveAccount": "Choose a folder in the same account as every file.",
+  "folderMoveUnavailable": "Moving into this folder is unavailable."
 }

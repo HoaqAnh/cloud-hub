@@ -24,5 +24,6 @@ public interface CloudProvider {
     FileItem upload(String accessToken, String parentId, String name, String mimeType, InputStream data, long size, String accountId);
     FileItem createFolder(String accessToken, String parentId, String name, String accountId);
     FileItem rename(String accessToken, String fileId, String newName, String accountId);
+    FileItem move(String accessToken, FileItem file, FileItem folder);
     void trash(String accessToken, String fileId);
 }

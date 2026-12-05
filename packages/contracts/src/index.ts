@@ -7,6 +7,7 @@ export interface AccountCapabilities {
   pagination: boolean
   search: boolean
   quota: boolean
+  move?: boolean
   download: boolean
   upload: boolean
   createFolder: boolean
@@ -29,6 +30,7 @@ export interface FileItem {
   accountId?: string
   name: string
   type: 'FILE' | 'FOLDER'
+  parentId?: string | null
   iconKind?: 'image' | 'pdf'
   hasThumbnail?: boolean
   mimeType?: string

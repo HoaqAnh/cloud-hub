@@ -17,8 +17,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const uploads = useFileBatch<{key:string;name:string;file:File}>()
-  const [uploadItems,setUploadItems] = useState<{key:string;name:string}[]>([])
+  const uploads = useFileBatch<{ key: string; name: string; file: File }>()
+  const [uploadItems, setUploadItems] = useState<{ key: string; name: string }[]>([])
   const selectedCapabilities = selectedAccount?.capabilities
 
   const listing = useExplorerListing(accounts, activeAccountId, folderId)
@@ -141,10 +141,20 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   async function uploadFiles(files: File[]) {
-    if (!files.length || !activeAccountId || uploads.running || selectedCapabilities?.upload === false) return
-    const items = files.map(file => ({key: crypto.randomUUID(),name:file.name,file}))
-    setUploadItems(items.map(({key,name}) => ({key,name})))
-    await uploads.run(items, (item,progress) => explorerApi.upload(activeAccountId,folderId,item.file,progress),refreshFiles)
+    if (
+      !files.length ||
+      !activeAccountId ||
+      uploads.running ||
+      selectedCapabilities?.upload === false
+    )
+      return
+    const items = files.map((file) => ({ key: crypto.randomUUID(), name: file.name, file }))
+    setUploadItems(items.map(({ key, name }) => ({ key, name })))
+    await uploads.run(
+      items,
+      (item, progress) => explorerApi.upload(activeAccountId, folderId, item.file, progress),
+      refreshFiles,
+    )
   }
 
   function refresh() {
@@ -188,8 +198,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
     actionError: error,
     error: error || listing.error,
     loading: loading || listing.loading,
-    uploading:uploads.running,
-    uploadRows:uploads.rows,
+    uploading: uploads.running,
+    uploadRows: uploads.rows,
     uploadItems,
     selectAccount,
     navigateFolder,
@@ -197,7 +207,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     downloadFile,
     refresh,
     uploadFiles,
-    uploadFile: (file?:File) => uploadFiles(file ? [file] : []),
+    uploadFile: (file?: File) => uploadFiles(file ? [file] : []),
     confirmCreateFolder,
     confirmRename,
     confirmTrash,

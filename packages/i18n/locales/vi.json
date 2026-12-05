@@ -144,5 +144,9 @@
   "noBatchDestination": "Không có đích ghi được cho cả nhóm. Hãy kiểm tra quyền nguồn và tài khoản đã kết nối.",
   "openUploadFolder": "Mở thư mục trong một tài khoản để tải tệp lên.",
   "uploadUnavailable": "Tài khoản này không cho phép tải lên.",
-  "dropUpload": "Thả tệp để tải lên thư mục này"
+  "dropUpload": "Thả tệp để tải lên thư mục này",
+  "moveHere": "Di chuyển vào đây",
+  "alreadyInFolder": "Một tệp đã chọn đang nằm trong thư mục này.",
+  "folderMoveAccount": "Chọn thư mục cùng tài khoản với tất cả tệp.",
+  "folderMoveUnavailable": "Không thể di chuyển vào thư mục này."
 }
