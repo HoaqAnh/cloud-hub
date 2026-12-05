@@ -51,10 +51,10 @@ export function FileCollection({ files, accounts, view, t, onAction }: Collectio
     setGroup(dragged)
   }
   const View = view === 'list' ? FileRow : FileCard
-  const actions = ['fileInfo','trash','move'] as const
+  const actions = ['fileInfo','trash','move','copy'] as const
   function disabledReason(action: typeof actions[number]) {
     if (action === 'trash' && group.some(file => !file.accountId || file.capabilities?.trash === false)) return t('trashUnavailable')
-    if (action === 'move' && !transferDestinations(group,accounts,action).length) return t('noBatchDestination')
+    if ((action === 'move' || action === 'copy') && !transferDestinations(group,accounts,action).length) return t('noBatchDestination')
     return ''
   }
   function activate(action: typeof actions[number]) {

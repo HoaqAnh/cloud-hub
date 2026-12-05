@@ -13,7 +13,7 @@ import type { FileEntry } from '../utils/file-entry'
 import { BatchResults } from './batch-results'
 
 export interface BatchRequest {
-  action: 'trash' | 'move'
+  action: 'trash' | 'move' | 'copy'
   files: FileEntry[]
 }
 
@@ -40,7 +40,7 @@ export function BatchActionDialog({request,accounts,close,refresh,t}:{
       pendingMoves.current.delete(file.key)
       return
     }
-    const result = await explorerApi.transfer({sourceAccountId:file.accountId!, sourceFileId:file.id, destinationAccountId:destination,destinationFolderId:folderId ?? null,mode:'MOVE'})
+    const result = await explorerApi.transfer({sourceAccountId:file.accountId!, sourceFileId:file.id, destinationAccountId:destination,destinationFolderId:folderId ?? null,mode:action === 'copy' ? 'COPY' : 'MOVE'})
     if (result.retryId) {
       pendingMoves.current.set(file.key,result.retryId)
       throw new Error(t('partialMove'))
