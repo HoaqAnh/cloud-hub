@@ -131,5 +131,9 @@
   "pendingMovesDescription": "Các tệp này đã được sao chép. Hãy đưa tệp nguồn vào thùng rác để hoàn tất.",
   "pendingMovesLoadFailed": "Không tải được các mục chưa hoàn tất. Chọn Làm mới để thử lại.",
   "pendingMoveSourceUnavailable": "Tài khoản nguồn đã ngắt kết nối.",
-  "close": "Đóng"
+  "close": "Đóng",
+  "fileInfo": "Thông tin tệp",
+  "selectedFiles": "Số tệp đã chọn: {{count}}",
+  "fileActions": "Thao tác với tệp",
+  "selectFile": "Chọn"
 }

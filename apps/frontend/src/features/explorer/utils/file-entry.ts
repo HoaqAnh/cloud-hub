@@ -20,6 +20,7 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
   const size = formatSize(file.size)
   return {
     key: accountId + ':' + file.id,
+    item: file,
     id: file.id,
     name: file.name,
     accountId,

@@ -131,5 +131,9 @@
   "pendingMovesDescription": "These files were copied. Move the originals to trash to finish.",
   "pendingMovesLoadFailed": "Could not load unfinished moves. Select Refresh to try again.",
   "pendingMoveSourceUnavailable": "Source account is disconnected.",
-  "close": "Close"
+  "close": "Close",
+  "fileInfo": "File details",
+  "selectedFiles": "Selected files: {{count}}",
+  "fileActions": "File actions",
+  "selectFile": "Select"
 }
