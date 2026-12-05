@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import type { Account } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
@@ -8,8 +8,33 @@ import { useExplorer } from './use-explorer'
 export function useExplorerContent(accounts: Account[], t: Translate) {
   const state = useExplorer(accounts, t)
   const fileInput = useRef<HTMLInputElement>(null)
-  const hasAppliedFilters =
-    Boolean(state.searchQuery.trim()) || state.fileType !== 'all' || state.providerFilter !== 'all'
+  const accountChoices = accounts.map((account) => ({
+    ...account,
+    select: () => openDrive(account.id),
+    providerLabel: providerLabel(account.provider),
+  }))
+  const searching = Boolean(state.searchQuery.trim())
+  const [driveScope, setDriveScope] = useState<string | null>(null)
+  const overview = driveScope !== null && !searching && accounts.length > 0
+  const activeProvider = accounts.find((account) => account.id === state.activeAccountId)?.provider
+  const drives = accountChoices.filter(
+    (account) => driveScope === 'all' || account.provider === driveScope,
+  )
+  const providers = [
+    ...new Map(
+      accountChoices.map((account) => [account.provider, account.providerLabel]),
+    ).entries(),
+  ]
+  function openDrive(id: string) {
+    state.selectAccount(id)
+    setDriveScope(null)
+  }
+  function chooseProvider(provider: string) {
+    const matches = accounts.filter((account) => account.provider === provider)
+    if (matches.length === 1) openDrive(matches[0].id)
+    else setDriveScope(provider)
+  }
+  const hasAppliedFilters = searching || state.fileType !== 'all'
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter') state.refresh()
@@ -23,6 +48,12 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
 
   return {
     ...state,
+    searching,
+    overview,
+    drives,
+    providers,
+    chooseProvider,
+    browseProvider: driveScope ?? activeProvider ?? 'all',
     fileInput,
     handleSearchKeyDown,
     hasAppliedFilters,
@@ -45,12 +76,6 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     transferOpenChanged: (open: boolean) => {
       if (!open && !state.transferring) state.setTransferTarget(null)
     },
-    accountChoices: accounts.map((account) => ({
-      ...account,
-      providerLabel: providerLabel(account.provider),
-      selected: state.activeAccountId === account.id,
-      select: () => state.selectAccount(account.id),
-    })),
     files: state.files.map((file) => fileEntry(file, state, t)),
     breadcrumbs: state.breadcrumbs.map((crumb, index) => ({
       ...crumb,
@@ -62,7 +87,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     searchGroups: state.searchGroups.map((group) => ({
       ...group,
       providerLabel: providerLabel(group.provider),
-      select: () => state.selectAccount(group.accountId),
+      select: () => openDrive(group.accountId),
       summary:
         group.status === 'error'
           ? group.error || t('error')

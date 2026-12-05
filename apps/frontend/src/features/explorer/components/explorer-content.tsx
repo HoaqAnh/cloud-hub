@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react'
 import {
-  ArrowDownAZ,
   ArrowUpDown,
-  Check,
   ChevronRight,
   Cloud,
   Folder,
   Grid2X2,
-  HardDrive,
   List,
   Plus,
   RefreshCw,
@@ -18,7 +15,6 @@ import type { Account } from '@cloudhub/contracts'
 import {
   Alert,
   AlertDescription,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -108,10 +104,10 @@ function FileCard({ file }: { file: FileEntry }) {
   const icon = <file.Icon className="size-9" />
 
   return (
-    <Card className="group overflow-hidden transition-colors hover:border-primary/50">
-      <button onClick={file.open} className="block w-full p-3 text-left">
+    <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
+      <button onClick={file.open} className="block w-full p-2 text-left">
         <span
-          className={`grid aspect-[1.65] place-items-center overflow-hidden rounded-xl ${
+          className={`grid h-24 place-items-center overflow-hidden rounded-xl ${
             file.isFolder
               ? 'bg-peach-surface text-peach-foreground'
               : 'bg-muted text-muted-foreground'
@@ -128,7 +124,7 @@ function FileCard({ file }: { file: FileEntry }) {
             icon
           )}
         </span>
-        <span className="mt-3 block">
+        <span className="mt-2 block">
           <FileName file={file} />
         </span>
       </button>
@@ -152,7 +148,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
+      <span className="grid size-14 place-items-center text-muted-foreground">
         {hasAccount ? <Folder className="size-7" /> : <Cloud className="size-7" />}
       </span>
       <p className="mt-4 text-sm font-medium text-foreground">{message}</p>
@@ -191,7 +187,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <Button
             variant="outline"
             onClick={state.confirmCreateFolder}
-            disabled={!state.activeAccountId || state.selectedCapabilities?.createFolder === false}
+            disabled={
+              state.overview ||
+              !state.activeAccountId ||
+              state.selectedCapabilities?.createFolder === false
+            }
           >
             <Plus className="size-4" />
             {t('newFolder')}
@@ -199,6 +199,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <Button
             onClick={state.chooseFile}
             disabled={
+              state.overview ||
               !state.activeAccountId ||
               state.uploading ||
               state.selectedCapabilities?.upload === false
@@ -210,46 +211,12 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           <Button
             variant="outline"
             onClick={state.refresh}
-            disabled={!state.activeAccountId || state.loading}
+            disabled={state.overview || !state.activeAccountId || state.loading}
           >
             <RefreshCw className={`size-4 ${state.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
           </Button>
         </div>
-      </div>
-
-      <div
-        role="group"
-        aria-label={t('selectAccount')}
-        aria-busy={accountsLoading}
-        className="flex items-center gap-3 overflow-x-auto border-b border-border"
-      >
-        {!accountsLoading &&
-          state.accountChoices.map((account) => (
-            <button
-              key={account.id}
-              onClick={account.select}
-              aria-pressed={account.selected}
-              className={`flex shrink-0 items-center gap-2 border-b-2 px-2 py-3 text-sm transition-colors ${
-                account.selected
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <HardDrive className="size-4" />
-              <span className="max-w-48 truncate">{account.displayName}</span>
-              <Badge
-                variant="secondary"
-                className="rounded-full bg-card px-2 py-0 text-xs text-muted-foreground"
-              >
-                {account.providerLabel}
-              </Badge>
-              {account.selected && <Check className="size-3.5 text-accent-foreground" />}
-            </button>
-          ))}
-        {!accountsLoading && accounts.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('noProviderHint')}</p>
-        )}
       </div>
 
       {state.pendingMovesError && (
@@ -289,8 +256,8 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         </Card>
       )}
 
-      <Card className="gap-0 overflow-hidden rounded-2xl py-0">
-        <div className="flex flex-col gap-3 border-b border-border p-4 xl:flex-row">
+      <section className="min-w-0 border-y border-border">
+        <div className="flex flex-col gap-3 border-b border-border py-3 lg:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -302,11 +269,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               className="h-10 border-border bg-muted pl-9 focus-visible:border-ring focus-visible:ring-ring"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
             <Select value={state.fileType} onValueChange={state.setFileType}>
               <SelectTrigger
                 aria-label={t('filterByType')}
-                className="h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
+                className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -321,16 +288,13 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             <Select value={state.sort} onValueChange={state.setSort}>
               <SelectTrigger
                 aria-label={t('sortBy')}
-                className="h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring"
+                className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring"
               >
                 <ArrowUpDown className="mr-1 size-4 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="name">
-                  <ArrowDownAZ className="mr-2 size-4" />
-                  {t('sortNameAsc')}
-                </SelectItem>
+                <SelectItem value="name">{t('sortNameAsc')}</SelectItem>
                 <SelectItem value="name-desc">{t('sortNameDesc')}</SelectItem>
                 <SelectItem value="size">{t('sortSizeAsc')}</SelectItem>
                 <SelectItem value="size-desc">{t('sortSizeDesc')}</SelectItem>
@@ -338,181 +302,221 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 <SelectItem value="modified-desc">{t('sortModifiedDesc')}</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={state.providerFilter} onValueChange={state.setProviderFilter}>
-              <SelectTrigger
-                aria-label={t('filterByProvider')}
-                className="col-span-2 h-10 w-full min-w-0 border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
+            {state.searching ? (
+              <Select value={state.providerFilter} onValueChange={state.setProviderFilter}>
+                <SelectTrigger
+                  aria-label={t('filterByProvider')}
+                  className="col-span-2 h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
+                >
+                  <SelectValue placeholder={t('allProviders')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allProviders')}</SelectItem>
+                  <SelectItem value="GOOGLE">Google Drive</SelectItem>
+                  <SelectItem value="DROPBOX">Dropbox</SelectItem>
+                  <SelectItem value="ONEDRIVE">OneDrive</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <Select
+                value={state.browseProvider}
+                onValueChange={state.chooseProvider}
+                disabled={!accounts.length}
               >
-                <SelectValue placeholder={t('allProviders')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('allProviders')}</SelectItem>
-                <SelectItem value="GOOGLE">Google Drive</SelectItem>
-                <SelectItem value="DROPBOX">Dropbox</SelectItem>
-                <SelectItem value="ONEDRIVE">OneDrive</SelectItem>
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  aria-label={t('selectAccount')}
+                  className="col-span-2 h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
+                >
+                  <SelectValue placeholder={t('selectAccount')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('all')}</SelectItem>
+                  {state.providers.map(([provider, label]) => (
+                    <SelectItem key={provider} value={provider}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
 
-        {state.searchGroups.length > 0 && (
-          <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-3">
-            {state.searchGroups.map((group) => (
-              <button
-                key={group.accountId}
-                onClick={group.select}
-                className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-primary/50 hover:bg-accent"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">
-                    {group.accountName}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {group.providerLabel}
-                  </span>
-                </span>
-                <span
-                  className={
-                    group.status === 'error'
-                      ? 'text-xs text-destructive'
-                      : 'text-xs text-accent-foreground'
-                  }
-                >
-                  {group.summary}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
-          >
-            {state.breadcrumbs.map((crumb) => (
-              <span key={crumb.key} className="flex shrink-0 items-center">
-                {!crumb.first && <ChevronRight className="mx-1 size-4 text-muted-foreground" />}
+        {state.overview ? (
+          <ul className="divide-y divide-border">
+            {state.drives.map((account) => (
+              <li key={account.id}>
                 <button
-                  onClick={crumb.open}
-                  className={`max-w-40 truncate rounded px-1 py-0.5 ${
-                    crumb.last
-                      ? 'font-medium text-foreground'
-                      : 'text-muted-foreground hover:text-accent-foreground'
-                  }`}
+                  className="flex w-full items-center gap-3 py-4 text-left hover:bg-muted"
+                  onClick={account.select}
                 >
-                  {crumb.name}
+                  <Folder className="size-5" />
+                  {account.providerLabel}
+                  <span className="text-sm text-muted-foreground">{account.displayName}</span>
                 </button>
-              </span>
+              </li>
             ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-              {state.files.length} {state.filesLabel}
-            </span>
-            <div className="flex rounded-lg border border-border bg-muted p-0.5">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={state.listView}
-                aria-label={t('listView')}
-                className={
-                  state.view === 'list' ? 'bg-card text-accent-foreground' : 'text-muted-foreground'
-                }
-              >
-                <List className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={state.gridView}
-                aria-label={t('gridView')}
-                className={
-                  state.view === 'grid' ? 'bg-card text-accent-foreground' : 'text-muted-foreground'
-                }
-              >
-                <Grid2X2 className="size-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {state.uploading && (
-          <div className="border-b border-border bg-accent px-4 py-3">
-            <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
-              <span>{t('uploading')}</span>
-              <span>{state.uploadProgress}%</span>
-            </div>
-            <Progress
-              value={state.uploadProgress}
-              className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary"
-            />
-          </div>
-        )}
-
-        {state.error ? (
-          <div className="flex flex-col items-start gap-3 p-4">
-            <Alert variant="destructive">
-              <AlertDescription>{state.error}</AlertDescription>
-            </Alert>
-            <Button variant="outline" onClick={state.refresh}>
-              {t('tryAgain')}
-            </Button>
-          </div>
-        ) : accountsLoading && accounts.length === 0 ? (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground"
-          >
-            <RefreshCw className="size-4 animate-spin text-accent-foreground" />
-            {t('loadingAccounts')}
-          </div>
-        ) : state.loading && state.files.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground">
-            <RefreshCw className="size-4 animate-spin text-accent-foreground" />
-            {t('loading')}...
-          </div>
-        ) : state.files.length === 0 ? (
-          <EmptyState
-            hasAccount={state.hasAccount}
-            message={state.emptyMessage}
-            onClearFilters={state.hasAppliedFilters ? state.clearFilters : undefined}
-            t={t}
-          />
-        ) : state.view === 'list' ? (
-          <div>
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold text-muted-foreground md:grid">
-              <span>{t('name')}</span>
-              <span>{t('modified')}</span>
-              <span>{t('size')}</span>
-              <span />
-            </div>
-            {state.files.map((file) => (
-              <FileRow key={file.key} file={file} />
-            ))}
-          </div>
+          </ul>
         ) : (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {state.files.map((file) => (
-              <FileCard key={file.key} file={file} />
-            ))}
-          </div>
-        )}
+          <>
+            {state.searchGroups.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 border-b border-border py-2">
+                {state.searchGroups.map((group) => (
+                  <button
+                    key={group.accountId}
+                    onClick={group.select}
+                    className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left hover:border-primary/50 hover:bg-accent"
+                  >
+                    <span className="flex min-w-0 items-baseline gap-1.5">
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {group.accountName}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {group.providerLabel}
+                      </span>
+                    </span>
+                    <span
+                      className={
+                        group.status === 'error'
+                          ? 'text-xs text-destructive'
+                          : 'text-xs text-accent-foreground'
+                      }
+                    >
+                      {group.summary}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
 
-        {state.nextPageToken && (
-          <div className="border-t border-border p-4">
-            <Button
-              variant="outline"
-              onClick={state.loadMore}
-              disabled={state.loading}
-              className="w-full border-border bg-card text-foreground hover:bg-muted"
-            >
-              {state.loading ? <RefreshCw className="size-4 animate-spin" /> : null}
-              {t('loadMore')}
-            </Button>
-          </div>
+            <div className="flex items-center justify-between gap-2 border-b border-border py-1">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm"
+              >
+                {state.breadcrumbs.map((crumb) => (
+                  <span key={crumb.key} className="flex shrink-0 items-center">
+                    {!crumb.first && <ChevronRight className="mx-1 size-4 text-muted-foreground" />}
+                    <button
+                      onClick={crumb.open}
+                      className={`max-w-40 truncate rounded px-1 py-0.5 ${
+                        crumb.last
+                          ? 'font-medium text-foreground'
+                          : 'text-muted-foreground hover:text-accent-foreground'
+                      }`}
+                    >
+                      {crumb.name}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+              <div className="flex items-center gap-2">
+                <span className="hidden text-xs text-muted-foreground sm:inline">
+                  {state.files.length} {state.filesLabel}
+                </span>
+                <div className="flex shrink-0 items-center">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={state.listView}
+                    aria-label={t('listView')}
+                    aria-pressed={state.view === 'list'}
+                    className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
+                  >
+                    <List className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={state.gridView}
+                    aria-label={t('gridView')}
+                    aria-pressed={state.view === 'grid'}
+                    className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
+                  >
+                    <Grid2X2 className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {state.uploading && (
+              <div className="border-b border-border bg-accent px-4 py-3">
+                <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
+                  <span>{t('uploading')}</span>
+                  <span>{state.uploadProgress}%</span>
+                </div>
+                <Progress
+                  value={state.uploadProgress}
+                  className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary"
+                />
+              </div>
+            )}
+
+            {state.error ? (
+              <div className="flex flex-col items-start gap-3 p-4">
+                <Alert variant="destructive">
+                  <AlertDescription>{state.error}</AlertDescription>
+                </Alert>
+                <Button variant="outline" onClick={state.refresh}>
+                  {t('tryAgain')}
+                </Button>
+              </div>
+            ) : accountsLoading && accounts.length === 0 ? (
+              <div
+                role="status"
+                className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground"
+              >
+                <RefreshCw className="size-4 animate-spin text-accent-foreground" />
+                {t('loadingAccounts')}
+              </div>
+            ) : state.loading && state.files.length === 0 ? (
+              <div className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground">
+                <RefreshCw className="size-4 animate-spin text-accent-foreground" />
+                {t('loading')}...
+              </div>
+            ) : state.files.length === 0 ? (
+              <EmptyState
+                hasAccount={state.hasAccount}
+                message={state.emptyMessage}
+                onClearFilters={state.hasAppliedFilters ? state.clearFilters : undefined}
+                t={t}
+              />
+            ) : state.view === 'list' ? (
+              <div>
+                <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px_170px] border-b border-border bg-muted px-4 py-2.5 text-xs font-semibold text-muted-foreground md:grid">
+                  <span>{t('name')}</span>
+                  <span>{t('modified')}</span>
+                  <span>{t('size')}</span>
+                  <span />
+                </div>
+                {state.files.map((file) => (
+                  <FileRow key={file.key} file={file} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3">
+                {state.files.map((file) => (
+                  <FileCard key={file.key} file={file} />
+                ))}
+              </div>
+            )}
+
+            {state.nextPageToken && (
+              <div className="border-t border-border p-4">
+                <Button
+                  variant="outline"
+                  onClick={state.loadMore}
+                  disabled={state.loading}
+                  className="w-full border-border bg-card text-foreground hover:bg-muted"
+                >
+                  {state.loading ? <RefreshCw className="size-4 animate-spin" /> : null}
+                  {t('loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
         )}
-      </Card>
+      </section>
 
       <TransferDialog
         target={state.transferTarget}
