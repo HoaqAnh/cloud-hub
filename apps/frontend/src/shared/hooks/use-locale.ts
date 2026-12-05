@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Locale, Translate } from '@cloudhub/i18n'
-import { localeStorageKey } from '../i18n/i18n'
+import { localeStorageKey } from '../lib/i18n'
 
 export function useLocale() {
   const { i18n, t: translate } = useTranslation()

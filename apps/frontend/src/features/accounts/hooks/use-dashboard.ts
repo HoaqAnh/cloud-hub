@@ -1,16 +1,15 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { accountsApi } from '../api/accounts-api'
+import { useDashboardAccounts } from './use-accounts'
 import type { Account } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
-import { DashboardPage } from './dashboard-page'
-import { useDashboardAccounts } from '../hooks/use-accounts'
+import { useLocale } from '@/shared/hooks/use-locale'
 
-interface DashboardRouteProps {
-  t: Translate
-}
+import { useSelectAccount } from './use-account-selection'
 
-export function DashboardRoute({ t }: DashboardRouteProps) {
+export function useDashboard() {
+  const { t } = useLocale()
+  const selectAccount = useSelectAccount()
   const navigate = useNavigate()
   const state = useDashboardAccounts()
   const search = useRouterState({ select: (router) => router.location.searchStr })
@@ -29,28 +28,22 @@ export function DashboardRoute({ t }: DashboardRouteProps) {
   }
 
   function browse(account: Account) {
-    window.localStorage.setItem('cloudhub:selected-account', account.id)
+    selectAccount(account.id)
     void navigate({ to: '/explorer' })
   }
 
-  return (
-    <DashboardPage
-      accounts={state.accounts}
-      quotas={state.quotas}
-      quotaErrors={state.quotaErrors}
-      isLoading={state.isLoading}
-      error={
-        state.error ??
-        state.disconnectError ??
-        connect.error ??
-        (cancelled ? new Error(t('storageConnectCancelled')) : null)
-      }
-      connecting={connect.isPending}
-      onConnect={connect.mutate}
-      t={t}
-      onRefresh={() => void state.refetch()}
-      onDisconnect={disconnect}
-      onBrowse={browse}
-    />
-  )
+  return {
+    ...state,
+    t,
+    connecting: connect.isPending,
+    onConnect: connect.mutate,
+    onRefresh: () => void state.refetch(),
+    onBrowse: browse,
+    onDisconnect: disconnect,
+    error:
+      state.error ??
+      state.disconnectError ??
+      connect.error ??
+      (cancelled ? new Error(t('storageConnectCancelled')) : null),
+  }
 }

@@ -1,6 +1,6 @@
 import { ApiError } from '@cloudhub/api-client'
 import type { AuthUser } from '@cloudhub/contracts'
-import { apiRequest } from '../../../shared/api-client'
+import { apiRequest } from './api-client'
 import { logoutWebSession } from './web-session'
 
 export const authApi = {

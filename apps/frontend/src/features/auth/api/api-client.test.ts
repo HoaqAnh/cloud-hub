@@ -79,7 +79,7 @@ describe('web API client', () => {
       .mockResolvedValueOnce(Response.json({ code: 'SESSION_INVALID' }, { status: 401 }))
     vi.stubGlobal('fetch', fetchMock)
     const { apiRequest } = await import('./api-client')
-    const { onSessionEnd } = await import('../features/auth/api/web-session')
+    const { onSessionEnd } = await import('./web-session')
     const listener = vi.fn()
     const unsubscribe = onSessionEnd(listener)
 

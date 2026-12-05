@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useDashboardContent } from '../hooks/use-dashboard-content'
 import { ArrowUpRight, Cloud, HardDrive, Plus, RefreshCw, ShieldCheck, Unplug } from 'lucide-react'
 import {
   Alert,
@@ -11,34 +11,7 @@ import {
   CardTitle,
   Progress,
 } from '@cloudhub/ui'
-import type { Account, StorageQuota } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
-import { formatSize, providerLabel } from '../../../shared/lib/format'
-
-interface DashboardPageProps {
-  accounts: Account[]
-  quotas: Record<string, StorageQuota>
-  quotaErrors: Record<string, string>
-  isLoading: boolean
-  error: Error | null
-  t: Translate
-  onRefresh: () => void
-  connecting: boolean
-  onConnect: (provider: string) => void
-  onDisconnect: (account: Account) => void
-  onBrowse: (account: Account) => void
-}
-
-const providers = [
-  { id: 'google', label: 'connectGoogle' as const, color: 'bg-blue-50 text-blue-600', icon: Cloud },
-  { id: 'dropbox', label: 'connectDropbox' as const, color: 'bg-sky-50 text-sky-600', icon: Cloud },
-  {
-    id: 'onedrive',
-    label: 'connectOneDrive' as const,
-    color: 'bg-indigo-50 text-indigo-600',
-    icon: Cloud,
-  },
-]
+import type { DashboardContentProps } from '../types'
 
 function StatCard({
   label,
@@ -69,24 +42,17 @@ function StatCard({
   )
 }
 
-export function DashboardPage({
-  accounts,
-  quotas,
-  quotaErrors,
-  isLoading,
-  error,
-  t,
-  onRefresh,
-  connecting,
-  onConnect,
-  onDisconnect,
-  onBrowse,
-}: DashboardPageProps) {
-  const navigate = useNavigate()
-  const totalUsage = Object.values(quotas).reduce((sum, quota) => sum + quota.usage, 0)
-  const connectedProviders = new Set(accounts.map((account) => account.provider)).size
-  const hasQuotaData = Object.keys(quotas).length > 0
-
+export function DashboardContent(props: DashboardContentProps) {
+  const { t, isLoading, connecting, error, onRefresh } = props
+  const {
+    accounts,
+    providers,
+    openExplorer,
+    showProviders,
+    accountCount,
+    usedStorage,
+    providerCount,
+  } = useDashboardContent(props)
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -111,7 +77,7 @@ export function DashboardPage({
             {t('refresh')}
           </Button>
           <Button
-            onClick={() => navigate({ to: '/explorer' })}
+            onClick={openExplorer}
             className="bg-violet-600 text-white shadow-sm shadow-violet-600/20 hover:bg-violet-700"
           >
             <HardDrive className="size-4" />
@@ -130,21 +96,21 @@ export function DashboardPage({
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label={t('accounts')}
-          value={String(accounts.length)}
+          value={accountCount}
           detail={t('cloudAccountsConnected')}
           icon={HardDrive}
           tint="bg-violet-50 text-violet-700"
         />
         <StatCard
           label={t('usedStorage')}
-          value={hasQuotaData ? formatSize(totalUsage) : '—'}
+          value={usedStorage}
           detail={t('quotaSummary')}
           icon={Cloud}
           tint="bg-blue-50 text-blue-700"
         />
         <StatCard
           label={t('activeProviders')}
-          value={String(connectedProviders)}
+          value={providerCount}
           detail={t('providerSummary')}
           icon={ShieldCheck}
           tint="bg-emerald-50 text-emerald-700"
@@ -178,81 +144,64 @@ export function DashboardPage({
             </div>
           ) : accounts.length ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              {accounts.map((account) => {
-                const quota = quotas[account.id]
-                const percentage = quota?.limit
-                  ? Math.min(100, (quota.usage / quota.limit) * 100)
-                  : 0
-                return (
-                  <Card
-                    key={account.id}
-                    className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-shadow hover:shadow-md"
-                  >
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="grid size-11 place-items-center rounded-2xl bg-violet-50 text-violet-700">
-                          <Cloud className="size-5" />
-                        </span>
-                        <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
-                          <span className="mr-1.5 size-1.5 rounded-full bg-emerald-500" />
-                          {account.status &&
-                          !['CONNECTED', 'ACTIVE'].includes(account.status.toUpperCase())
-                            ? account.status
-                            : t('accountStatus')}
-                        </Badge>
-                      </div>
-                      <div className="pt-1">
-                        <CardTitle className="text-base">{account.displayName}</CardTitle>
-                        <p className="mt-1 truncate text-sm text-slate-500">
-                          {account.email || providerLabel(account.provider)}
-                        </p>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-                        <span>{t('driveStorage')}</span>
-                        <span>
-                          {quota
-                            ? `${formatSize(quota.usage)} / ${quota.limit > 0 ? formatSize(quota.limit) : t('unlimited')}`
-                            : quotaErrors[account.id]
-                              ? t('error')
-                              : '—'}
-                        </span>
-                      </div>
-                      <Progress
-                        value={percentage}
-                        className="h-1.5 bg-violet-100 **:data-[slot=progress-indicator]:bg-violet-600"
-                      />
-                      {quotaErrors[account.id] && (
-                        <p
-                          className="mt-2 truncate text-xs text-amber-700"
-                          title={quotaErrors[account.id]}
-                        >
-                          {quotaErrors[account.id]}
-                        </p>
-                      )}
-                      <div className="mt-4 flex items-center gap-2">
-                        <Button
-                          onClick={() => onBrowse(account)}
-                          className="h-9 flex-1 bg-violet-600 text-white hover:bg-violet-700"
-                        >
-                          {t('explorer')}
-                          <ArrowUpRight className="size-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => onDisconnect(account)}
-                          aria-label={`${t('disconnect')} ${account.displayName}`}
-                          className="size-9 border-slate-200 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Unplug className="size-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              })}
+              {accounts.map((account) => (
+                <Card
+                  key={account.id}
+                  className="border-slate-200/80 bg-white shadow-sm shadow-slate-900/2 transition-shadow hover:shadow-md"
+                >
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="grid size-11 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+                        <Cloud className="size-5" />
+                      </span>
+                      <Badge className="rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                        <span className="mr-1.5 size-1.5 rounded-full bg-emerald-500" />
+                        {account.status}
+                      </Badge>
+                    </div>
+                    <div className="pt-1">
+                      <CardTitle className="text-base">{account.displayName}</CardTitle>
+                      <p className="mt-1 truncate text-sm text-slate-500">{account.email}</p>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+                      <span>{t('driveStorage')}</span>
+                      <span>{account.usage}</span>
+                    </div>
+                    <Progress
+                      value={account.percentage}
+                      className="h-1.5 bg-violet-100 **:data-[slot=progress-indicator]:bg-violet-600"
+                    />
+                    {account.quotaError && (
+                      <p
+                        className="mt-2 truncate text-xs text-amber-700"
+                        title={account.quotaError}
+                      >
+                        {account.quotaError}
+                      </p>
+                    )}
+                    <div className="mt-4 flex items-center gap-2">
+                      <Button
+                        onClick={account.browse}
+                        className="h-9 flex-1 bg-violet-600 text-white hover:bg-violet-700"
+                      >
+                        {t('explorer')}
+                        <ArrowUpRight className="size-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={account.disconnect}
+                        aria-label={`${t('disconnect')} ${account.displayName}`}
+                        className="size-9 border-slate-200 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Unplug className="size-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           ) : (
             <Card className="border-dashed border-slate-300 bg-white">
@@ -265,9 +214,7 @@ export function DashboardPage({
                   {t('connectFirst')}
                 </p>
                 <Button
-                  onClick={() =>
-                    document.getElementById('providers')?.scrollIntoView({ behavior: 'smooth' })
-                  }
+                  onClick={showProviders}
                   className="mt-5 bg-violet-600 text-white hover:bg-violet-700"
                 >
                   <Plus className="size-4" />
@@ -284,12 +231,12 @@ export function DashboardPage({
             <p className="text-sm leading-5 text-slate-500">{t('connectProviderDescription')}</p>
           </CardHeader>
           <CardContent className="space-y-2">
-            {providers.map(({ id, label, color, icon: Icon }) => (
+            {providers.map(({ id, label, color, icon: Icon, connect }) => (
               <button
                 key={id}
                 type="button"
                 disabled={connecting}
-                onClick={() => onConnect(id)}
+                onClick={connect}
                 className="group flex w-full items-center justify-between rounded-xl disabled:opacity-60 border border-slate-100 p-3 transition-colors hover:border-violet-200 hover:bg-violet-50/60"
               >
                 <span className="flex items-center gap-3">

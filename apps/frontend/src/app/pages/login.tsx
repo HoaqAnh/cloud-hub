@@ -1,9 +1,9 @@
 import { Cloud, LockKeyhole } from 'lucide-react'
 import { Alert, AlertDescription, Button } from '@cloudhub/ui'
-import heroImage from '../../../assets/hero.png'
-import type { Translate } from '@cloudhub/i18n'
+import heroImage from '@/assets/hero.png'
+import type { LoginPageProps } from '@/features/auth'
 
-export function LoginPage({ t, error }: { t: Translate; error?: string }) {
+export function LoginPage({ t, error }: LoginPageProps) {
   return (
     <main className="grid min-h-screen bg-[#111019] text-white lg:grid-cols-[1.05fr_0.95fr]">
       <section className="relative hidden overflow-hidden border-r border-white/10 lg:flex lg:flex-col lg:justify-between lg:p-12">

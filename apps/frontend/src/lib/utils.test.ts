@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cn } from '../../../../packages/ui/src/lib/utils'
+import { cn } from '@cloudhub/ui/lib/utils.ts'
 
 describe('cn', () => {
   it('merges Tailwind classes', () => {

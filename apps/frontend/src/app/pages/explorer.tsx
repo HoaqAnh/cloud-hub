@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from '@cloudhub/ui'
-import { ExplorerPage } from '../features/explorer/components/explorer-page'
-import { useAccounts } from '../features/accounts/hooks/use-accounts'
-import { useLocale } from '../shared/hooks/use-locale'
+import { ExplorerContent } from '@/features/explorer'
+import { useAccounts } from '@/features/accounts'
+import { useLocale } from '@/shared/hooks/use-locale'
 
 export default function ExplorerRouteView() {
   const locale = useLocale()
@@ -13,7 +13,7 @@ export default function ExplorerRouteView() {
           <AlertDescription>{accounts.error.message}</AlertDescription>
         </Alert>
       )}
-      <ExplorerPage
+      <ExplorerContent
         accounts={accounts.accounts}
         accountsLoading={accounts.isLoading}
         t={locale.t}

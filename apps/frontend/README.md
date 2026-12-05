@@ -15,30 +15,23 @@ pnpm --filter frontend build
 
 The Vite development server proxies `/api` requests to `http://localhost:8080`.
 
-Import Lodash helpers from `lodash-es`, for example `import { debounce } from 'lodash-es'`.
-
 ## Structure
 
-```text
-apps/frontend/src/
-├── app/                    # Router, auth gate, and application shell
-├── features/
-│   ├── accounts/
-│   │   ├── api/             # Account and quota requests
-│   │   ├── hooks/           # Account query and mutations
-│   │   └── components/      # Dashboard and account cards
-│   ├── auth/                # Login/logout API, session hook, login screen
-│   └── explorer/            # File API, explorer state hook, file UI
-└── shared/                  # Locale state and small cross-feature helpers
+Route definitions and guards live in `src/app/router`. Login, Dashboard and Explorer have individual entries in `src/app/pages`. Dashboard and Explorer are loaded on demand.
 
-packages/
-├── api-client/              # Shared fetch client and typed API errors
-├── contracts/               # Shared frontend API/domain interfaces
-├── i18n/                    # English and Vietnamese dictionaries
-└── ui/                      # shadcn/ui components and Tailwind class helper
-```
+Use the `@/` alias for application source. Import features from `@/features/<name>` through their named public exports. Within a feature, import the implementing file directly. Feature types live in `types/`, while shared API types come from `@cloudhub/contracts`. Keep shared components, hooks, integrations and pure utilities under `shared/components`, `shared/hooks`, `shared/lib` and `shared/utils`. Workspace UI primitives live in `@cloudhub/ui`.
 
-Feature-specific requests, state, and UI stay together under each feature's `api`, `hooks`, and `components` directories. Shared contracts, i18n, API transport, and shadcn/ui primitives live in workspace packages so other apps can reuse them.
+## Architecture checks
+
+Run `pnpm lint` for React Hooks and render-only TSX rules. Production TSX can read props, call local custom hooks, translate labels and map items to JSX. Define event handlers, effects, requests and transformations in TypeScript modules. A lint failure identifies the file and expression to move.
+
+Run `pnpm check:architecture` to inspect production TypeScript imports, dynamic imports and re-exports under `src/`. Diagnostics show the importing path and its target, or the runtime cycle. Type-only references still respect feature boundaries. Fixtures exercise passing and failing imports and components.
+
+Run `pnpm check:bundle` to build in memory, report emitted JavaScript sizes, verify Dashboard and Explorer have separate lazy chunks outside the startup graph and confirm an unused export added to the accounts barrel is removed.
+
+## State ownership
+
+TanStack Query owns remote account, quota and file data. The accounts feature uses Zustand for the selected account shared between Dashboard and Explorer. It restores the existing plain-text preference at startup. Explorer falls back to the first connected account when the saved account disappears and keeps the preference while the list is loading or empty. Session credentials stay in auth. Keep transient UI state in local hooks.
 
 ## UI components and styling
 
