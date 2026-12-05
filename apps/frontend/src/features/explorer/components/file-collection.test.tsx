@@ -55,21 +55,25 @@ it.each(['grid', 'list'] as const)(
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'fileInfo' }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('group')).toBeNull()
-    const dataTransfer = {
-      types: ['application/x-cloudhub-files'],
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
-    }
+    const hitTest = vi.fn()
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: hitTest })
     for (const [index, expected] of [
       [0, files.slice(0, 2)],
       [2, files.slice(2)],
     ] as const) {
-      fireEvent.dragStart(boxes[index].closest('[draggable]')!, { dataTransfer })
+      const handle = screen.getByRole('button', { name: new RegExp('^' + files[index].name) })
+      Object.defineProperty(handle, 'setPointerCapture', { configurable: true, value: vi.fn() })
+      const pointer = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 }
+      fireEvent.pointerDown(handle, { ...pointer, clientX: 10, clientY: 10 })
+      fireEvent.pointerMove(handle, { ...pointer, clientX: 30, clientY: 20 })
       const target = screen.getByRole('button', { name: 'trash' })
       expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'fileInfo' }))
-      expect(fireEvent.dragOver(target, { dataTransfer })).toBe(false)
-      expect(dataTransfer).toHaveProperty('dropEffect', 'move')
-      fireEvent.drop(target, { dataTransfer })
+      hitTest.mockReturnValue(target)
+      fireEvent.pointerMove(handle, { ...pointer, clientX: 100, clientY: 200 })
+      expect(target.dataset.variant).toBe('default')
+      fireEvent.pointerUp(handle, { ...pointer, buttons: 0, clientX: 100, clientY: 200 })
+      fireEvent.click(handle, { detail: 1 })
+      expect(files[index].open).not.toHaveBeenCalled()
       expect(action).toHaveBeenLastCalledWith({ action: 'trash', files: expected })
     }
   },

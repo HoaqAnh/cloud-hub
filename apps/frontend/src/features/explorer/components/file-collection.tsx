@@ -9,10 +9,13 @@ export function FileCollection(props: CollectionProps) {
   return (
     <>
       <span
-        ref={state.preview}
+        ref={state.drag.preview}
+        hidden
         aria-hidden
-        className="fixed -left-full rounded-md bg-card px-3 py-2 shadow"
-      />
+        className="pointer-events-none fixed left-0 top-0 z-50 rounded-md bg-card px-3 py-2 shadow"
+      >
+        {state.groupLabel}
+      </span>
       <div aria-live="polite" className="sr-only">
         {state.selectedLabel}
       </div>
@@ -35,9 +38,7 @@ export function FileCollection(props: CollectionProps) {
               className="h-auto min-h-11 min-w-24 flex-1 flex-wrap whitespace-normal py-2"
               variant={action.hovered ? 'default' : 'outline'}
               aria-disabled={!!action.reason}
-              onDragOver={action.over}
-              onDragLeave={action.leave}
-              onDrop={action.drop}
+              data-file-drop={action.reason ? undefined : action.action}
               onClick={action.activate}
             >
               {t(action.action)} {action.reason}
@@ -67,10 +68,9 @@ export function FileCollection(props: CollectionProps) {
           {state.entries.map((file) => (
             <div
               key={file.key}
-              draggable={file.isFile}
-              onDragStart={file.startDrag}
-              onDragEnd={state.dismiss}
-              className="relative pl-7"
+              {...state.drag.handlers}
+              onPointerDown={file.beginDrag}
+              className="relative select-none pl-7"
             >
               {file.isFile && (
                 <input
@@ -82,7 +82,13 @@ export function FileCollection(props: CollectionProps) {
                 />
               )}
               {file.isFolder && state.group.length > 0 ? (
-                <FolderDropTarget folder={file} files={state.group} t={t} onMove={file.moveHere}>
+                <FolderDropTarget
+                  active={file.folderHovered}
+                  folder={file}
+                  files={state.group}
+                  t={t}
+                  onMove={file.moveHere}
+                >
                   {view === 'list' ? <FileRow file={file} /> : <FileCard file={file} />}
                 </FolderDropTarget>
               ) : view === 'list' ? (

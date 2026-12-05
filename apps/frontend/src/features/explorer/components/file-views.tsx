@@ -19,7 +19,7 @@ export function FileRow({ file }: { file: FileEntry }) {
   return (
     <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
       <button
-        draggable={file.isFile}
+        data-file-handle={file.isFile ? true : undefined}
         onClick={file.open}
         className="flex min-w-0 items-center gap-3 text-left"
       >
@@ -77,7 +77,11 @@ export function FileCard({ file }: { file: FileEntry }) {
 
   return (
     <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
-      <button draggable={file.isFile} onClick={file.open} className="block w-full p-2 text-left">
+      <button
+        data-file-handle={file.isFile ? true : undefined}
+        onClick={file.open}
+        className="block w-full p-2 text-left"
+      >
         <span
           className={`grid h-24 place-items-center overflow-hidden rounded-xl ${
             file.isFolder

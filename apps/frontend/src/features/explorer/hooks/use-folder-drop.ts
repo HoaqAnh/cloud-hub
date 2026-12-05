@@ -1,4 +1,3 @@
-import { useState, type DragEvent } from 'react'
 import type { Translate } from '@cloudhub/i18n'
 import type { FileEntry } from '../utils/file-entry'
 function invalidFolder(files: FileEntry[], folder: FileEntry, t: Translate) {
@@ -18,35 +17,7 @@ function invalidFolder(files: FileEntry[], folder: FileEntry, t: Translate) {
   return ''
 }
 
-export function useFolderDrop(
-  files: FileEntry[],
-  folder: FileEntry,
-  t: Translate,
-  onMove: () => void,
-) {
-  const [hover, setHover] = useState(false)
+export function useFolderDrop(files: FileEntry[], folder: FileEntry, t: Translate) {
   const reason = invalidFolder(files, folder, t)
-  const internal = (event: DragEvent) =>
-    event.dataTransfer.types.includes('application/x-cloudhub-files')
-  return {
-    reason,
-    active: hover && !reason,
-    handlers: {
-      onDragOver(event: DragEvent) {
-        if (!internal(event)) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = reason ? 'none' : 'move'
-        setHover(true)
-      },
-      onDragLeave(event: DragEvent) {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHover(false)
-      },
-      onDrop(event: DragEvent) {
-        if (!internal(event)) return
-        event.preventDefault()
-        setHover(false)
-        if (!reason) onMove()
-      },
-    },
-  }
+  return { reason, dropId: reason ? undefined : 'folder:' + folder.key }
 }

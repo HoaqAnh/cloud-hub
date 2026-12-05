@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, type DragEvent, type ChangeEvent } from 'react'
+import { useState, useEffect, type PointerEvent, type ChangeEvent } from 'react'
 import type { Translate } from '@cloudhub/i18n'
 import type { Account } from '@cloudhub/contracts'
 import type { BatchRequest } from '../types'
 import type { FileEntry } from '../utils/file-entry'
+import { useFilePointerDrag } from './use-file-pointer-drag'
 import { formatSize } from '@/shared/utils/format'
 import { transferDestinations } from '../utils/batch-destinations'
 export interface CollectionProps {
@@ -20,7 +21,6 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
   const [details, setDetails] = useState<FileEntry[]>([])
   const [keyboardActions, setKeyboardActions] = useState(false)
   const [hover, setHover] = useState('')
-  const preview = useRef<HTMLSpanElement>(null)
   const selected = files.filter((file) => keys.includes(file.key))
   const label = (count: number) => t('selectedFiles', { count })
 
@@ -29,26 +29,6 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
     setHover('')
   }
 
-  useEffect(() => {
-    if (!group.length) return
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') dismiss()
-    }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [group])
-
-  function startDrag(event: DragEvent, file: FileEntry) {
-    const dragged = keys.includes(file.key) ? selected : [file]
-    event.dataTransfer.setData('application/x-cloudhub-files', String(dragged.length))
-    event.dataTransfer.effectAllowed = 'copyMove'
-    if (preview.current) {
-      preview.current.textContent = label(dragged.length)
-      event.dataTransfer.setDragImage(preview.current, 0, 0)
-    }
-    setKeyboardActions(false)
-    setGroup(dragged)
-  }
   const actions = ['fileInfo', 'trash', 'move', 'copy'] as const
   function disabledReason(action: (typeof actions)[number]) {
     if (
@@ -70,14 +50,42 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
     dismiss()
   }
 
+  const drag = useFilePointerDrag(
+    setHover,
+    (target) => {
+      const action = actions.find((action) => action === target)
+      if (action) activate(action)
+      else {
+        const folder = files.find((file) => file.isFolder && 'folder:' + file.key === target)
+        if (folder) onFolderMove(group, folder)
+      }
+    },
+    dismiss,
+  )
+  useEffect(() => {
+    if (!group.length) return
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        drag.cancel()
+        dismiss()
+      }
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  })
+
   const entries = files.map((file) => ({
     ...file,
     checked: keys.includes(file.key),
     selectLabel: t('selectFile') + ' ' + file.name,
-    startDrag: (event: DragEvent) => {
-      if (file.isFile) startDrag(event, file)
-      else event.preventDefault()
+    beginDrag: (event: PointerEvent) => {
+      if (file.isFile)
+        drag.begin(event, () => {
+          setKeyboardActions(false)
+          setGroup(keys.includes(file.key) ? selected : [file])
+        })
     },
+    folderHovered: hover === 'folder:' + file.key,
     toggle: (event: ChangeEvent<HTMLInputElement>) =>
       setKeys(
         event.target.checked
@@ -95,20 +103,6 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
       action,
       reason,
       hovered: hover === action,
-      over: (event: DragEvent) => {
-        if (!reason && event.dataTransfer.types.includes('application/x-cloudhub-files')) {
-          event.preventDefault()
-          event.dataTransfer.dropEffect = action === 'move' || action === 'trash' ? 'move' : 'copy'
-          setHover(action)
-        }
-      },
-      leave: () => setHover(''),
-      drop: (event: DragEvent) => {
-        if (event.dataTransfer.types.includes('application/x-cloudhub-files')) {
-          event.preventDefault()
-          activate(action)
-        }
-      },
       activate: () => activate(action),
     }
   })
@@ -117,7 +111,7 @@ export function useFileCollection({ files, accounts, t, onAction, onFolderMove }
       ? formatSize(details.reduce((sum, file) => sum + file.item.size!, 0))
       : ''
   return {
-    preview,
+    drag,
     entries,
     targets,
     group,
