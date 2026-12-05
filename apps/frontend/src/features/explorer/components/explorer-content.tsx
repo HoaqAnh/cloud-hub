@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { BatchActionDialog, type BatchRequest } from './batch-action-dialog'
 import {
   ArrowUpDown,
   ChevronRight,
@@ -72,6 +74,7 @@ function EmptyState({
 }
 
 export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
+  const [batch, setBatch] = useState<BatchRequest | null>(null)
   const state = useExplorerContent(accounts, t)
   return (
     <div className="space-y-6">
@@ -391,7 +394,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                 t={t}
               />
             ) : (
-              <FileCollection files={state.files} view={state.view} t={t} accounts={accounts} />
+              <FileCollection onAction={setBatch} files={state.files} view={state.view} t={t} accounts={accounts} />
             )}
 
             {state.nextPageToken && (
@@ -411,6 +414,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         )}
       </section>
 
+      {batch && <BatchActionDialog request={batch} accounts={accounts} refresh={state.refreshFiles} close={() => setBatch(null)} t={t} />}
       <TransferDialog
         target={state.transferTarget}
         accounts={accounts}

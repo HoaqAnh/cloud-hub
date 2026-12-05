@@ -6,14 +6,17 @@ import { formatSize } from '@/shared/utils/format'
 import type { FileEntry } from '../utils/file-entry'
 import { FileRow, FileCard } from './file-views'
 
+import type { BatchRequest } from './batch-action-dialog'
+
 interface CollectionProps {
+  onAction: (request: BatchRequest) => void
   files: FileEntry[]
   accounts: Account[]
   view: 'list' | 'grid'
   t: Translate
 }
 
-export function FileCollection({ files, accounts, view, t }: CollectionProps) {
+export function FileCollection({ files, accounts, view, t, onAction }: CollectionProps) {
   const [keys, setKeys] = useState<string[]>([])
   const [group, setGroup] = useState<FileEntry[]>([])
   const [details, setDetails] = useState<FileEntry[]>([])
@@ -47,9 +50,15 @@ export function FileCollection({ files, accounts, view, t }: CollectionProps) {
     setGroup(dragged)
   }
   const View = view === 'list' ? FileRow : FileCard
-  const actions = ['fileInfo'] as const
+  const actions = ['fileInfo','trash'] as const
+  function disabledReason(action: typeof actions[number]) {
+    if (action === 'trash' && group.some(file => !file.accountId || file.capabilities?.trash === false)) return t('trashUnavailable')
+    return ''
+  }
   function activate(action: typeof actions[number]) {
+    if (disabledReason(action)) return
     if (action === 'fileInfo') setDetails(group)
+    else onAction({action,files:group})
     dismiss()
   }
   return (
@@ -60,8 +69,8 @@ export function FileCollection({ files, accounts, view, t }: CollectionProps) {
       {group.length > 0 && <div role="group" aria-label={t('fileActions')} className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 shadow">
         <span>{label(group.length)}</span>
         {actions.map(action => <Button key={action} autoFocus={action === 'fileInfo'} variant={hover === action ? 'default' : 'outline'}
-          onDragOver={event => {event.preventDefault();setHover(action)}}
-          onDragLeave={() => setHover('')} onDrop={event => {event.preventDefault();activate(action)}} onClick={() => activate(action)}>{t(action)}</Button>)}
+          aria-disabled={!!disabledReason(action)} onDragOver={event => {if (!disabledReason(action)) {event.preventDefault();setHover(action)}}}
+          onDragLeave={() => setHover('')} onDrop={event => {event.preventDefault();activate(action)}} onClick={() => activate(action)}>{t(action)} {disabledReason(action)}</Button>)}
         <Button variant="ghost" onClick={dismiss}>{t('cancel')}</Button>
       </div>}
       <div className={group.length ? 'opacity-60' : undefined}>

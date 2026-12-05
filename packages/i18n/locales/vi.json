@@ -135,5 +135,10 @@
   "fileInfo": "Thông tin tệp",
   "selectedFiles": "Số tệp đã chọn: {{count}}",
   "fileActions": "Thao tác với tệp",
-  "selectFile": "Chọn"
+  "selectFile": "Chọn",
+  "trashUnavailable": "Một số tệp không có quyền đưa vào thùng rác.",
+  "waiting": "Đang chờ",
+  "running": "Đang xử lý",
+  "done": "Hoàn tất",
+  "failed": "Thất bại"
 }

@@ -135,5 +135,10 @@
   "fileInfo": "File details",
   "selectedFiles": "Selected files: {{count}}",
   "fileActions": "File actions",
-  "selectFile": "Select"
+  "selectFile": "Select",
+  "trashUnavailable": "Some files cannot be moved to trash.",
+  "waiting": "Waiting",
+  "running": "In progress",
+  "done": "Completed",
+  "failed": "Failed"
 }
