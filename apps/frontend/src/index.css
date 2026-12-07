@@ -1,2 +1,35 @@
 @import 'tailwindcss';
 @import '../../../packages/ui/src/styles.css';
+
+.preview-window {
+  transition: none;
+  transform-origin: top left;
+  width: min(64rem, calc(100% - 2rem));
+  height: 85dvh;
+}
+
+.preview-host:fullscreen {
+  display: block;
+  background: var(--background);
+}
+
+.preview-window[data-expanded='true'],
+.preview-host:fullscreen .preview-window {
+  width: 100%;
+  height: 100dvh;
+  padding: 0.75rem;
+  border-radius: 0;
+}
+
+@theme {
+  --animate-preview-shimmer: preview-shimmer 1.6s ease-in-out infinite;
+
+  @keyframes preview-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}

@@ -1,7 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { explorerApi } from '../api/explorer-api'
 
+export interface LoadedThumbnail {
+  url: string
+  aspectRatio: number
+}
+
+const visibleThumbnails = new Map<string, LoadedThumbnail>()
+
+export function getLoadedThumbnail(accountId: string, fileId: string) {
+  return visibleThumbnails.get(JSON.stringify([accountId, fileId]))
+}
+
 export function useThumbnail(accountId: string, fileId: string) {
+  const key = JSON.stringify([accountId, fileId])
   const element = useRef<HTMLSpanElement>(null)
   const [url, setUrl] = useState<string>()
 
@@ -37,9 +49,21 @@ export function useThumbnail(accountId: string, fileId: string) {
     return () => {
       observer?.disconnect()
       controller.abort()
+      if (visibleThumbnails.get(key)?.url === objectUrl) visibleThumbnails.delete(key)
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [accountId, fileId])
+  }, [accountId, fileId, key])
 
-  return { element, url, onError: () => setUrl(undefined) }
+  function onLoad(event: SyntheticEvent<HTMLImageElement>) {
+    const { naturalWidth, naturalHeight } = event.currentTarget
+    if (url && naturalWidth && naturalHeight) {
+      visibleThumbnails.set(key, { url, aspectRatio: naturalWidth / naturalHeight })
+    }
+  }
+
+  function onError() {
+    if (visibleThumbnails.get(key)?.url === url) visibleThumbnails.delete(key)
+    setUrl(undefined)
+  }
+  return { element, url, onError, onLoad }
 }

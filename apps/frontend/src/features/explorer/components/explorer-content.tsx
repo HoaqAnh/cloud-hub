@@ -34,6 +34,7 @@ import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
 import { useThumbnail } from '../hooks/use-thumbnail'
 import type { FileEntry } from '../utils/file-entry'
+import { FilePreviewDialog } from './file-preview-dialog'
 import { FileActions } from './file-actions'
 import { TransferDialog } from './transfer-dialog'
 
@@ -89,11 +90,17 @@ function FileThumbnail({
   fileId: string
   fallback: ReactNode
 }) {
-  const { element, url, onError } = useThumbnail(accountId, fileId)
+  const { element, url, onError, onLoad } = useThumbnail(accountId, fileId)
   return (
     <span ref={element} className="grid size-full place-items-center">
       {url ? (
-        <img src={url} alt="" className="size-full object-cover" onError={onError} />
+        <img
+          src={url}
+          alt=""
+          className="size-full object-cover"
+          onLoad={onLoad}
+          onError={onError}
+        />
       ) : (
         fallback
       )}
@@ -522,6 +529,15 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
           </>
         )}
       </section>
+
+      {state.preview.target && (
+        <FilePreviewDialog
+          key={`${state.preview.target.accountId}:${state.preview.target.file.id}`}
+          target={state.preview.target}
+          t={t}
+          onOpenChange={state.preview.onOpenChange}
+        />
+      )}
 
       <TransferDialog
         target={state.transferTarget}

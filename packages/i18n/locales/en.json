@@ -131,5 +131,10 @@
   "pendingMovesDescription": "These files were copied. Move the originals to trash to finish.",
   "pendingMovesLoadFailed": "Could not load unfinished moves. Select Refresh to try again.",
   "pendingMoveSourceUnavailable": "Source account is disconnected.",
+  "fullWindow": "Fill window",
+  "restoreWindow": "Restore preview size",
+  "enterFullscreen": "Enter fullscreen",
+  "exitFullscreen": "Exit fullscreen",
+  "fullscreenFailed": "The browser could not switch fullscreen mode.",
   "close": "Close"
 }

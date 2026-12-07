@@ -74,3 +74,122 @@ it('copies a cross-account search result from Explorer', async () => {
     mode: 'COPY',
   })
 })
+
+it('previews images and PDFs in Explorer and releases the PDF when closed', async () => {
+  const files = [
+    { id: 'photo', name: 'Photo.png', type: 'FILE', iconKind: 'image' },
+    { id: 'pdf', name: 'Report.PDF', type: 'FILE' },
+  ]
+  const revoke = vi.fn()
+  class PreviewURL extends URL {
+    static createObjectURL = vi.fn(() => 'blob:test-pdf')
+    static revokeObjectURL = revoke
+  }
+  vi.stubGlobal('URL', PreviewURL)
+  await openPage('/explorer', ['Personal'], (url) => {
+    if (url.includes('/files?')) return Response.json({ items: files, nextPageToken: '' })
+    if (url.endsWith('/photo/stream?inline=true')) return Response.json({ url: '/stream/photo' })
+    if (url.endsWith('/pdf/stream?inline=true')) return Response.json({ url: '/stream/pdf' })
+    if (url === '/stream/pdf') return new Response('%PDF-1.4')
+  })
+  fireEvent.click(await screen.findByText('Photo.png'))
+  const image = await screen.findByRole('img', { name: 'Photo.png' })
+  expect(image.getAttribute('src')).toBe('/stream/photo')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(await screen.findByText('Report.PDF'))
+  const frame = await screen.findByTitle('Report.PDF')
+  expect(frame.getAttribute('src')).toBe('blob:test-pdf#toolbar=0')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(revoke).toHaveBeenCalledWith('blob:test-pdf')
+})
+
+it('keeps the loaded grid thumbnail visible until the full image loads', async () => {
+  const photo = {
+    id: 'photo',
+    name: 'Photo.png',
+    type: 'FILE',
+    iconKind: 'image',
+    hasThumbnail: true,
+  }
+  class ThumbnailURL extends URL {
+    static createObjectURL = vi.fn(() => 'blob:thumbnail')
+    static revokeObjectURL = vi.fn()
+  }
+  vi.stubGlobal('URL', ThumbnailURL)
+  const { calls } = await openPage('/explorer', ['Personal'], (url) => {
+    if (url.includes('/files?')) return Response.json({ items: [photo], nextPageToken: '' })
+    if (url.endsWith('/thumbnail')) return new Response('thumbnail')
+    if (url.endsWith('/stream?inline=true')) return Response.json({ url: '/stream/photo' })
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Grid view' }))
+  await waitFor(() => expect(document.querySelector('img[src="blob:thumbnail"]')).toBeTruthy())
+  const thumbnail = document.querySelector('img[src="blob:thumbnail"]')!
+  Object.defineProperties(thumbnail, {
+    naturalWidth: { value: 120 },
+    naturalHeight: { value: 160 },
+  })
+  fireEvent.load(thumbnail)
+  fireEvent.click(screen.getByText('Photo.png'))
+  const dialog = await screen.findByRole('dialog')
+  const image = await screen.findByRole('img', { name: 'Photo.png' })
+  const frame = image.parentElement!
+  const aspectRatio = frame.style.aspectRatio
+  expect(parseFloat(aspectRatio)).toBe(0.75)
+  expect(frame.contains(dialog.querySelector('img[src="blob:thumbnail"]'))).toBe(true)
+  expect(dialog.querySelector('img[src="blob:thumbnail"]')).toBeTruthy()
+  expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Loading')
+  fireEvent.load(image)
+  expect(image.parentElement).toBe(frame)
+  expect(frame.style.aspectRatio).toBe(aspectRatio)
+  expect(dialog.querySelector('[role="status"]')).toBeNull()
+  expect(dialog.querySelector('img[src="blob:thumbnail"]')).toBeNull()
+  expect(calls.mock.calls.filter(([url]) => url.endsWith('/thumbnail'))).toHaveLength(1)
+})
+
+it('restores the same preview after fullscreen and full-window viewing', async () => {
+  let activeElement: Element | null = null
+  Object.defineProperties(document, {
+    fullscreenEnabled: { configurable: true, value: true },
+    fullscreenElement: { configurable: true, get: () => activeElement },
+  })
+  try {
+    const { calls } = await openPage('/explorer', ['Personal'], (url) => {
+      if (url.includes('/files?'))
+        return Response.json({
+          items: [{ id: 'photo', name: 'Photo.png', type: 'FILE', iconKind: 'image' }],
+          nextPageToken: '',
+        })
+      if (url.endsWith('/stream?inline=true')) return Response.json({ url: '/stream/photo' })
+    })
+    fireEvent.click(await screen.findByText('Photo.png'))
+    const dialog = await screen.findByRole('dialog')
+    const image = await screen.findByRole('img', { name: 'Photo.png' })
+    const host = dialog.closest<HTMLDivElement>('.preview-host')!
+    host.requestFullscreen = vi.fn(async () => {
+      activeElement = host
+      document.dispatchEvent(new Event('fullscreenchange'))
+    })
+    document.exitFullscreen = vi.fn(async () => {
+      activeElement = null
+      document.dispatchEvent(new Event('fullscreenchange'))
+    })
+    fireEvent.keyDown(dialog, { key: 'w', ctrlKey: true })
+    expect(dialog.dataset.expanded).toBe('false')
+    fireEvent.keyDown(dialog, { key: 'w' })
+    fireEvent.keyDown(dialog, { key: 'w', repeat: true })
+    expect(dialog.dataset.expanded).toBe('true')
+    fireEvent.keyDown(dialog, { key: 'f' })
+    expect(document.fullscreenElement).toBe(dialog.parentElement)
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Exit fullscreen' }), { key: 'f' })
+    expect(document.exitFullscreen).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Restore preview size' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Photo.png' })).toBe(image)
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.mock.calls.filter(([url]) => url.endsWith('/stream?inline=true'))).toHaveLength(1)
+  } finally {
+    Reflect.deleteProperty(document, 'fullscreenEnabled')
+    Reflect.deleteProperty(document, 'fullscreenElement')
+    Reflect.deleteProperty(document, 'exitFullscreen')
+  }
+})

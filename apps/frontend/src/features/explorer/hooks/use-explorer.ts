@@ -5,6 +5,7 @@ import { providerLabel } from '@/shared/utils/format'
 import { explorerApi } from '../api/explorer-api'
 
 import { useTransfers } from './use-transfers'
+import { useFilePreview } from './use-file-preview'
 import { useExplorerListing } from './use-explorer-listing'
 
 import { useAccountSelection } from '@/features/accounts'
@@ -21,6 +22,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const selectedCapabilities = selectedAccount?.capabilities
 
   const listing = useExplorerListing(accounts, activeAccountId, folderId)
+  const preview = useFilePreview()
   const { refreshFiles } = listing
   const transfers = useTransfers(accounts, activeAccountId, t, refreshFiles)
 
@@ -101,6 +103,8 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   function previewFile(file: FileItem) {
+    const accountId = file.accountId ?? activeAccountId
+    if (accountId && preview.open(file, accountId)) return
     void openFile(file, file.previewable ?? false)
   }
 
@@ -201,6 +205,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     navigateFolder,
     navigateBreadcrumb,
     downloadFile,
+    preview,
     refresh,
     uploadFile,
     confirmCreateFolder,
