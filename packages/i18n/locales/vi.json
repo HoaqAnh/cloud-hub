@@ -131,5 +131,10 @@
   "pendingMovesDescription": "Các tệp này đã được sao chép. Hãy đưa tệp nguồn vào thùng rác để hoàn tất.",
   "pendingMovesLoadFailed": "Không tải được các mục chưa hoàn tất. Chọn Làm mới để thử lại.",
   "pendingMoveSourceUnavailable": "Tài khoản nguồn đã ngắt kết nối.",
+  "fullWindow": "Xem toàn cửa sổ",
+  "restoreWindow": "Khôi phục kích thước xem trước",
+  "enterFullscreen": "Xem toàn màn hình",
+  "exitFullscreen": "Thoát toàn màn hình",
+  "fullscreenFailed": "Trình duyệt không thể chuyển chế độ toàn màn hình.",
   "close": "Đóng"
 }

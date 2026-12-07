@@ -148,4 +148,12 @@ export const explorerApi = {
     )
     return response.blob()
   },
+
+  previewPdf: async (accountId: string, fileId: string, signal: AbortSignal) => {
+    const { url } = await explorerApi.startFileStream(accountId, fileId, true)
+    const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal })
+    if (!response.ok) throw new Error('Could not load PDF')
+    const blob = await response.blob()
+    return blob.slice(0, blob.size, 'application/pdf')
+  },
 }
