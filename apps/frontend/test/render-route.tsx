@@ -6,16 +6,11 @@ import { TooltipProvider } from '@cloudhub/ui'
 import { initializeI18n } from '@/shared/lib/i18n'
 import { router as appRouter } from '@/app/router/routes'
 
-export async function openPage(
-  path: string,
-  accountIds: string[],
-  respond?: (url: string, init?: RequestInit) => Response | undefined,
-) {
+export async function openPage(path: string, accountIds: string[], respond?: (url: string, init?: RequestInit) => Response | undefined) {
   const calls = vi.fn(async (url: string, init?: RequestInit) => {
     const response = respond?.(url, init)
     if (response) return response
-    if (url === '/api/auth/csrf')
-      return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' })
+    if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' })
     if (url === '/api/auth/refresh')
       return Response.json({
         accessToken: 'test',

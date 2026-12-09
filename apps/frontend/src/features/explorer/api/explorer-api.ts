@@ -5,14 +5,7 @@ import type { FileItem, SearchGroup } from '@cloudhub/contracts'
 import type { FilePage, PendingMove } from '../types'
 
 export const explorerApi = {
-  listFiles: (
-    accountId: string,
-    parentId: string | undefined,
-    pageToken: string,
-    type: string,
-    sort: string,
-    signal?: AbortSignal,
-  ) => {
+  listFiles: (accountId: string, parentId: string | undefined, pageToken: string, type: string, sort: string, signal?: AbortSignal) => {
     const query = new URLSearchParams({ type, sort })
     if (parentId) query.set('folderId', parentId)
     if (pageToken) query.set('pageToken', pageToken)
@@ -31,8 +24,7 @@ export const explorerApi = {
     return apiRequest<{ groups: SearchGroup[] }>(`/api/search?${params}`)
   },
 
-  getFile: (accountId: string, fileId: string) =>
-    apiRequest<FileItem>(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}`),
+  getFile: (accountId: string, fileId: string) => apiRequest<FileItem>(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}`),
 
   createFolder: (accountId: string, name: string, parentId?: string) => {
     const query = new URLSearchParams({ name })
@@ -43,24 +35,11 @@ export const explorerApi = {
   },
 
   rename: (accountId: string, fileId: string, name: string) =>
-    apiRequest<FileItem>(
-      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}?name=${encodeURIComponent(name)}`,
-      { method: 'PATCH' },
-    ),
+    apiRequest<FileItem>(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}?name=${encodeURIComponent(name)}`, { method: 'PATCH' }),
 
-  trash: (accountId: string, fileId: string) =>
-    apiRequest<{ trashed: boolean }>(
-      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}`,
-      { method: 'DELETE' },
-    ),
+  trash: (accountId: string, fileId: string) => apiRequest<{ trashed: boolean }>(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' }),
 
-  transfer: (payload: {
-    sourceAccountId: string
-    sourceFileId: string
-    destinationAccountId: string
-    destinationFolderId: string | null
-    mode: 'COPY' | 'MOVE'
-  }) =>
+  transfer: (payload: { sourceAccountId: string; sourceFileId: string; destinationAccountId: string; destinationFolderId: string | null; mode: 'COPY' | 'MOVE' }) =>
     apiRequest<{
       copiedFile: FileItem
       moved: boolean
@@ -79,12 +58,7 @@ export const explorerApi = {
       method: 'POST',
     }),
 
-  upload: async (
-    accountId: string,
-    folderId: string | undefined,
-    file: File,
-    onProgress: (progress: number) => void,
-  ) => {
+  upload: async (accountId: string, folderId: string | undefined, file: File, onProgress: (progress: number) => void) => {
     const send = (token: string) =>
       new Promise<string | undefined>((resolve, reject) => {
         const formData = new FormData()
@@ -136,16 +110,10 @@ export const explorerApi = {
   },
 
   startFileStream: (accountId: string, fileId: string, inline: boolean) =>
-    apiRequest<{ url: string }>(
-      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/stream?inline=${inline}`,
-      { method: 'POST', credentials: 'same-origin' },
-    ),
+    apiRequest<{ url: string }>(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/stream?inline=${inline}`, { method: 'POST', credentials: 'same-origin' }),
 
   thumbnail: async (accountId: string, fileId: string, signal: AbortSignal) => {
-    const response = await apiFetch(
-      `/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/thumbnail`,
-      { cache: 'no-store', signal },
-    )
+    const response = await apiFetch(`/api/accounts/${accountId}/files/${encodeURIComponent(fileId)}/thumbnail`, { cache: 'no-store', signal })
     return response.blob()
   },
 

@@ -3,11 +3,9 @@ import type { Account, Breadcrumb, FileItem } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { explorerApi } from '../api/explorer-api'
-
 import { useTransfers } from './use-transfers'
 import { useFilePreview } from './use-file-preview'
 import { useExplorerListing } from './use-explorer-listing'
-
 import { useAccountSelection } from '@/features/accounts'
 
 export function useExplorer(accounts: Account[], t: Translate) {
@@ -30,9 +28,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     const account = accounts.find((item) => item.id === accountId)
     select(accountId)
     setFolderId(undefined)
-    setBreadcrumbs([
-      { name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') },
-    ])
+    setBreadcrumbs([{ name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') }])
     listing.setSearchQuery('')
   }
 
@@ -55,10 +51,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setLoading(true)
     setError('')
     try {
-      const target = await explorerApi.getFile(
-        file.accountId ?? activeAccountId,
-        file.shortcutTargetId,
-      )
+      const target = await explorerApi.getFile(file.accountId ?? activeAccountId, file.shortcutTargetId)
       if (target.type === 'FOLDER') {
         setBreadcrumbs((current) => [...current, { id: target.id, name: target.name }])
         setFolderId(target.id)
@@ -178,11 +171,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     const accountId = file.accountId ?? activeAccountId
     const account = accounts.find((item) => item.id === accountId)
     const provider = account ? providerLabel(account.provider) : 'cloud'
-    if (
-      window.confirm(
-        `${t('moveToTrashConfirm')} "${file.name}" ${provider} ${t('toProviderTrash')}`,
-      )
-    ) {
+    if (window.confirm(`${t('moveToTrashConfirm')} "${file.name}" ${provider} ${t('toProviderTrash')}`)) {
       void trashFile(file)
     }
   }

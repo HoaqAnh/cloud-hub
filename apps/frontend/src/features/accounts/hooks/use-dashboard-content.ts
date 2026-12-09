@@ -33,8 +33,7 @@ export function useDashboardContent(props: DashboardContentProps) {
     usedStorage: Object.keys(quotas).length ? formatSize(totalUsage) : '—',
     providerCount: String(new Set(accounts.map((account) => account.provider)).size),
     openExplorer: () => void navigate({ to: '/explorer' }),
-    showProviders: () =>
-      document.getElementById('providers')?.scrollIntoView({ behavior: 'smooth' }),
+    showProviders: () => document.getElementById('providers')?.scrollIntoView({ behavior: 'smooth' }),
     providers: providers.map((provider) => ({
       ...provider,
       connect: () => props.onConnect(provider.id),
@@ -49,11 +48,7 @@ export function useDashboardContent(props: DashboardContentProps) {
         ...account,
         quotaError,
         status: connected ? t('accountStatus') : account.status,
-        statusVariant: connected
-          ? ('success' as const)
-          : status === 'NEEDS_RECONNECT'
-            ? ('warning' as const)
-            : ('destructive' as const),
+        statusVariant: connected ? ('success' as const) : status === 'NEEDS_RECONNECT' ? ('warning' as const) : ('destructive' as const),
         email: account.email || providerLabel(account.provider),
         usage: quota ? formatSize(quota.usage) + ' / ' + limit : quotaError ? t('error') : '—',
         percentage: quota?.limit ? Math.min(100, (quota.usage / quota.limit) * 100) : 0,

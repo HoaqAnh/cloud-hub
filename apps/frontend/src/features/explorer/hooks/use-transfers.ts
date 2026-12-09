@@ -5,12 +5,7 @@ import type { Translate } from '@cloudhub/i18n'
 import { explorerApi } from '../api/explorer-api'
 import type { PendingMove } from '../types'
 
-export function useTransfers(
-  accounts: Account[],
-  activeAccountId: string | null,
-  t: Translate,
-  refreshFiles: () => Promise<void>,
-) {
+export function useTransfers(accounts: Account[], activeAccountId: string | null, t: Translate, refreshFiles: () => Promise<void>) {
   const [transferTarget, setTransferTarget] = useState<TransferTarget | null>(null)
   const [transferDestinationAccount, setTransferDestinationAccount] = useState('')
   const [transferring, setTransferring] = useState(false)
@@ -31,9 +26,7 @@ export function useTransfers(
   function openTransfer(file: FileItem, mode: 'COPY' | 'MOVE') {
     const sourceAccountId = file.accountId ?? activeAccountId
     if (!sourceAccountId) return
-    const destination = accounts.find(
-      (account) => account.id !== sourceAccountId && account.capabilities?.upload !== false,
-    )
+    const destination = accounts.find((account) => account.id !== sourceAccountId && account.capabilities?.upload !== false)
     setPartialMove(null)
     setTransferError('')
     setTransferTarget({ file, mode, sourceAccountId })
@@ -73,9 +66,7 @@ export function useTransfers(
 
   async function finishPendingMove(retryId: string) {
     await explorerApi.retryMove(retryId)
-    queryClient.setQueryData<PendingMove[]>(pendingMovesKey, (current) =>
-      current?.filter((move) => move.retryId !== retryId),
-    )
+    queryClient.setQueryData<PendingMove[]>(pendingMovesKey, (current) => current?.filter((move) => move.retryId !== retryId))
     void queryClient.invalidateQueries({ queryKey: pendingMovesKey })
   }
 

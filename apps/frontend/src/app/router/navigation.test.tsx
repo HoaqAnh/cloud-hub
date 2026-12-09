@@ -56,8 +56,7 @@ it('copies a cross-account search result from Explorer', async () => {
         ],
       })
     }
-    if (url === '/api/transfers')
-      return Response.json({ copiedFile: file, moved: false, sourceFileId: file.id })
+    if (url === '/api/transfers') return Response.json({ copiedFile: file, moved: false, sourceFileId: file.id })
   })
   const input = await screen.findByRole('textbox', { name: 'Search files and folders' })
   fireEvent.change(input, { target: { value: 'Report' } })

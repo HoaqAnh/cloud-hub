@@ -66,9 +66,7 @@ export function usePreviewContent(target: PreviewTarget) {
   }, [target])
 
   const ratio = target.kind === 'image' && target.thumbnail?.aspectRatio
-  const frameStyle = ratio
-    ? { width: `min(100cqw, ${100 * ratio}cqh)`, height: 'auto', aspectRatio: ratio }
-    : undefined
+  const frameStyle = ratio ? { width: `min(100cqw, ${100 * ratio}cqh)`, height: 'auto', aspectRatio: ratio } : undefined
 
   return {
     url,

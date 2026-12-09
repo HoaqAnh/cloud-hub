@@ -13,11 +13,7 @@ export default function ExplorerRouteView() {
           <AlertDescription>{accounts.error.message}</AlertDescription>
         </Alert>
       )}
-      <ExplorerContent
-        accounts={accounts.accounts}
-        accountsLoading={accounts.isLoading}
-        t={locale.t}
-      />
+      <ExplorerContent accounts={accounts.accounts} accountsLoading={accounts.isLoading} t={locale.t} />
     </div>
   )
 }

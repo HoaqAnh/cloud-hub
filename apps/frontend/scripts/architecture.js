@@ -23,10 +23,7 @@ function dependencies(file) {
   function record({ node }) {
     if (typeof node.source?.value !== 'string') return
     const typeOnly =
-      node.importKind === 'type' ||
-      node.exportKind === 'type' ||
-      (node.specifiers?.length > 0 &&
-        node.specifiers.every((item) => item.importKind === 'type' || item.exportKind === 'type'))
+      node.importKind === 'type' || node.exportKind === 'type' || (node.specifiers?.length > 0 && node.specifiers.every((item) => item.importKind === 'type' || item.exportKind === 'type'))
     edges.push({ specifier: node.source.value, typeOnly })
   }
   traverse(ast, {
@@ -41,15 +38,9 @@ function dependencies(file) {
 function boundary(from, to) {
   const [sourceLayer, owner] = from.split('/')
   const [targetLayer, targetOwner] = to.split('/')
-  if (sourceLayer === 'shared' && ['app', 'features'].includes(targetLayer))
-    return 'shared dependency'
+  if (sourceLayer === 'shared' && ['app', 'features'].includes(targetLayer)) return 'shared dependency'
   if (sourceLayer === 'features' && targetLayer === 'app') return 'feature dependency on app'
-  if (
-    targetLayer === 'features' &&
-    (sourceLayer !== 'features' || owner !== targetOwner) &&
-    to !== 'features/' + targetOwner + '/index.ts'
-  )
-    return 'feature deep import'
+  if (targetLayer === 'features' && (sourceLayer !== 'features' || owner !== targetOwner) && to !== 'features/' + targetOwner + '/index.ts') return 'feature deep import'
 }
 
 export function inspectArchitecture(root = sourceRoot) {

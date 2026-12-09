@@ -34,11 +34,7 @@ export function useDashboardAccounts() {
     ...list,
     quotas,
     quotaErrors,
-    refetch: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: accountsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: ['quota'] }),
-      ]),
+    refetch: () => Promise.all([queryClient.invalidateQueries({ queryKey: accountsQueryKey }), queryClient.invalidateQueries({ queryKey: ['quota'] })]),
     disconnect: disconnectMutation.mutate,
     disconnectError: disconnectMutation.error,
   }

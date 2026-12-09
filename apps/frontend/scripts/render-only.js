@@ -3,20 +3,10 @@ const reference = (node) => ['Identifier', 'MemberExpression'].includes(node?.ty
 function componentArrow(node) {
   if (node?.type !== 'ArrowFunctionExpression') return false
   const declaration = node.parent
-  return (
-    declaration.type === 'ExportDefaultDeclaration' ||
-    (declaration.type === 'VariableDeclarator' && /^[A-Z]/.test(declaration.id.name))
-  )
+  return declaration.type === 'ExportDefaultDeclaration' || (declaration.type === 'VariableDeclarator' && /^[A-Z]/.test(declaration.id.name))
 }
 
-const forbiddenGlobals = new Set([
-  'window',
-  'document',
-  'localStorage',
-  'sessionStorage',
-  'navigator',
-  'globalThis',
-])
+const forbiddenGlobals = new Set(['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'globalThis'])
 
 export const renderOnly = {
   meta: {
@@ -40,13 +30,7 @@ export const renderOnly = {
         }
       },
       VariableDeclarator(node) {
-        if (!(
-          reference(node.init) ||
-          jsx(node.init) ||
-          hook(node.init) ||
-          componentArrow(node.init)
-        ))
-          report(node, 'computed values')
+        if (!(reference(node.init) || jsx(node.init) || hook(node.init) || componentArrow(node.init))) report(node, 'computed values')
       },
       FunctionDeclaration(node) {
         if (!/^[A-Z]/.test(node.id?.name ?? '')) report(node, 'helper functions')
@@ -54,12 +38,7 @@ export const renderOnly = {
       ArrowFunctionExpression(node) {
         if (componentArrow(node)) return
         const call = node.parent
-        if (
-          call.type !== 'CallExpression' ||
-          call.callee.property?.name !== 'map' ||
-          !jsx(node.body)
-        )
-          report(node, 'callbacks')
+        if (call.type !== 'CallExpression' || call.callee.property?.name !== 'map' || !jsx(node.body)) report(node, 'callbacks')
       },
       CallExpression(node) {
         if (hook(node) && node.parent.type === 'VariableDeclarator') return
@@ -77,8 +56,7 @@ export const renderOnly = {
         report(node, 'imperative code')
       },
       BinaryExpression(node) {
-        if (!['===', '!==', '>', '>=', '<', '<='].includes(node.operator))
-          report(node, 'calculations')
+        if (!['===', '!==', '>', '>=', '<', '<='].includes(node.operator)) report(node, 'calculations')
       },
     }
   },

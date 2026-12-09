@@ -29,9 +29,7 @@ it('shares account data with Explorer and loads quotas independently on Dashboar
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
-  const wrapper = ({ children }: PropsWithChildren) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  )
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   const explorer = renderHook(useAccounts, { wrapper })
   await waitFor(() => expect(explorer.result.current.accounts).toEqual(accounts))
   expect(accountsApi.quota).not.toHaveBeenCalled()
