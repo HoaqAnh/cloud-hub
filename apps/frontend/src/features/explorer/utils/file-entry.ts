@@ -8,8 +8,7 @@ function fileIcon(file: FileItem) {
   if (file.shortcut) return Link2
   if (file.type === 'FOLDER') return Folder
   if (file.iconKind === 'image' || file.mimeType?.startsWith('image/')) return FileImage
-  if (file.iconKind === 'pdf' || file.mimeType === 'application/pdf' || file.nativeDoc)
-    return FileText
+  if (file.iconKind === 'pdf' || file.mimeType === 'application/pdf' || file.nativeDoc) return FileText
   return File
 }
 

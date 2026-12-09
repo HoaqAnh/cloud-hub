@@ -14,19 +14,11 @@ export function LoginPage({ t, error }: LoginPageProps) {
         </div>
         <div className="relative mx-auto flex max-w-lg flex-col items-center text-center">
           <img src={heroImage} alt="" className="mb-12 w-64 object-contain" />
-          <p className="text-sm font-medium text-brand-surface-foreground">
-            One space. Every cloud.
-          </p>
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">
-            Your files, beautifully in sync.
-          </h1>
-          <p className="mt-4 max-w-sm text-base leading-7 text-muted-foreground">
-            Bring your cloud storage together and keep your digital workspace in order.
-          </p>
+          <p className="text-sm font-medium text-brand-surface-foreground">One space. Every cloud.</p>
+          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">Your files, beautifully in sync.</h1>
+          <p className="mt-4 max-w-sm text-base leading-7 text-muted-foreground">Bring your cloud storage together and keep your digital workspace in order.</p>
         </div>
-        <p className="relative text-xs text-muted-foreground">
-          Secure access to your connected storage.
-        </p>
+        <p className="relative text-xs text-muted-foreground">Secure access to your connected storage.</p>
       </section>
 
       <section className="relative flex items-center justify-center px-6 py-20">

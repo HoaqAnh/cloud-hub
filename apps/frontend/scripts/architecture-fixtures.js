@@ -26,13 +26,7 @@ test('aliases and barrels resolve, type-only cycles disappear, and forbidden edg
   put('shared/types.ts', "import '@/features/a'")
   put('features/b/index.ts', "export { value } from '@/features/a/private'")
   const errors = inspectArchitecture(root).join('\n')
-  for (const message of [
-    'runtime cycle',
-    'feature dependency on app',
-    'shared dependency',
-    'feature deep import',
-  ])
-    assert.ok(errors.includes(message), errors)
+  for (const message of ['runtime cycle', 'feature dependency on app', 'shared dependency', 'feature deep import']) assert.ok(errors.includes(message), errors)
 })
 
 test('TSX accepts hook results and JSX maps, and rejects inline logic', async () => {
@@ -41,8 +35,7 @@ test('TSX accepts hook results and JSX maps, and rejects inline logic', async ()
     const [result] = await eslint.lintText(code, { filePath: 'src/app/fixture.tsx' })
     return result.messages
   }
-  const valid =
-    "import { useItems } from './use-items'; export function Items() { const items = useItems(); return <>{items.map(item => <button onClick={item.open}>{item.label}</button>)}</> }"
+  const valid = "import { useItems } from './use-items'; export function Items() { const items = useItems(); return <>{items.map(item => <button onClick={item.open}>{item.label}</button>)}</> }"
   assert.deepEqual(await messages(valid), [])
   for (const statement of [
     'return <button onClick={() => submit()} />',

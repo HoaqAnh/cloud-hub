@@ -9,9 +9,7 @@ afterEach(() => {
 })
 
 it('redirects a signed-in Login visit to Dashboard and returns to Login on logout', async () => {
-  const { calls, history } = await openPage('/login', [], (url) =>
-    url === '/api/auth/logout' ? new Response(null, { status: 204 }) : undefined,
-  )
+  const { calls, history } = await openPage('/login', [], (url) => (url === '/api/auth/logout' ? new Response(null, { status: 204 }) : undefined))
   await screen.findByRole('heading', { name: 'Overview' })
   expect(history.location.pathname).toBe('/dashboard')
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))

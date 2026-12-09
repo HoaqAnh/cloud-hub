@@ -7,11 +7,7 @@ const navigation = [
   { to: '/explorer' as const, label: 'explorer' as const, icon: Files },
 ]
 
-export function useAppLayout(
-  user: AuthUser,
-  locale: Locale,
-  changeLocale: (value: Locale) => void,
-) {
+export function useAppLayout(user: AuthUser, locale: Locale, changeLocale: (value: Locale) => void) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const username = user.username || 'CloudHub user'
   return {

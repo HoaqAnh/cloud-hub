@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react'
 
 export function usePreviewDisplay(onOpenChange: (open: boolean) => void) {
   const wasFullscreen = useRef(false)
@@ -49,10 +42,7 @@ export function usePreviewDisplay(onOpenChange: (open: boolean) => void) {
     if (!to.width || !to.height) return
     const offset = `translate(${from.left - to.left}px, ${from.top - to.top}px)`
     const scale = `scale(${from.width / to.width}, ${from.height / to.height})`
-    const animation = element.animate(
-      [{ transform: `${offset} ${scale}` }, { transform: 'none' }],
-      { duration: 220, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
-    )
+    const animation = element.animate([{ transform: `${offset} ${scale}` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' })
     return () => animation.cancel()
   }, [fullWindow, fullscreen])
 
@@ -85,22 +75,9 @@ export function usePreviewDisplay(onOpenChange: (open: boolean) => void) {
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (
-      event.defaultPrevented ||
-      event.repeat ||
-      event.nativeEvent.isComposing ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey ||
-      event.shiftKey
-    )
-      return
+    if (event.defaultPrevented || event.repeat || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     const target = event.target
-    if (
-      target instanceof HTMLElement &&
-      (target.isContentEditable || target.closest('input, textarea, select'))
-    )
-      return
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return
 
     const key = event.key.toLowerCase()
     if (key === 'w' && !fullscreen) {

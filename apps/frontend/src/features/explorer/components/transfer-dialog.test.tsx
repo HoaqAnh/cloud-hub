@@ -66,13 +66,7 @@ describe('transfer destination', () => {
 
     const view = render(dialog('target'))
     fireEvent.click(await screen.findByRole('button', { name: 'moreFolders' }))
-    expect(explorerApi.listFiles).toHaveBeenLastCalledWith(
-      'target',
-      undefined,
-      'page2',
-      'folder',
-      'name',
-    )
+    expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', undefined, 'page2', 'folder', 'name')
     fireEvent.click(await screen.findByRole('button', { name: 'Second folder' }))
     expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', 'sub', '', 'folder', 'name')
     fireEvent.click(screen.getByRole('button', { name: 'move' }))

@@ -5,7 +5,6 @@ import type { AuthUser } from '@cloudhub/contracts'
 import type { Locale, Translate } from '@cloudhub/i18n'
 import type { ReactNode } from 'react'
 import { ThemeSelect } from '@/shared/components/theme-select'
-
 import { useAppLayout } from './use-app-layout'
 
 interface AppLayoutProps {
@@ -19,16 +18,7 @@ interface AppLayoutProps {
   children: ReactNode
 }
 
-export function AppLayout({
-  user,
-  locale,
-  t,
-  onChangeLocale,
-  onLogout,
-  isLoggingOut,
-  logoutError,
-  children,
-}: AppLayoutProps) {
+export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLoggingOut, logoutError, children }: AppLayoutProps) {
   const { username, initials, toggleLocale, links } = useAppLayout(user, locale, onChangeLocale)
 
   return (
@@ -40,26 +30,21 @@ export function AppLayout({
         {t('skipToContent')}
       </a>
       <header className="sticky top-0 z-30 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-360 flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6 lg:px-10">
           <Link to="/dashboard" className="flex h-16 items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Cloud className="size-5" />
             </span>
             <span className="text-xl font-semibold tracking-tight">CloudHub</span>
           </Link>
-          <nav
-            aria-label={t('workspace')}
-            className="order-last flex w-full gap-2 sm:order-none sm:mr-auto sm:w-auto"
-          >
+          <nav aria-label={t('workspace')} className="order-last flex w-full gap-2 sm:order-0 sm:mr-auto sm:w-auto">
             {links.map(({ to, label, icon: Icon, active }) => (
               <Link
                 key={to}
                 to={to}
                 aria-current={active ? 'page' : undefined}
                 className={`flex h-11 shrink-0 items-center gap-3 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-sidebar-ring ${
-                  active
-                    ? 'border-primary text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                  active ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Icon className="size-4.5" />
@@ -80,9 +65,7 @@ export function AppLayout({
             </Button>
             <Separator orientation="vertical" className="mx-1 hidden h-7 sm:block" />
             <Avatar className="size-8 border border-border">
-              <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
-                {initials}
-              </AvatarFallback>
+              <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
             </Avatar>
             <div className="hidden min-w-0 md:block">
               <p className="max-w-36 truncate text-sm font-medium text-foreground">{username}</p>

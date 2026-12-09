@@ -20,9 +20,7 @@ export function useDashboard() {
   })
 
   function disconnect(account: Account) {
-    if (
-      window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)
-    ) {
+    if (window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)) {
       state.disconnect(account.id)
     }
   }
@@ -40,10 +38,6 @@ export function useDashboard() {
     onRefresh: () => void state.refetch(),
     onBrowse: browse,
     onDisconnect: disconnect,
-    error:
-      state.error ??
-      state.disconnectError ??
-      connect.error ??
-      (cancelled ? new Error(t('storageConnectCancelled')) : null),
+    error: state.error ?? state.disconnectError ?? connect.error ?? (cancelled ? new Error(t('storageConnectCancelled')) : null),
   }
 }

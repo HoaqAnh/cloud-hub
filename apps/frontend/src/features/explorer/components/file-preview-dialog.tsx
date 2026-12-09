@@ -4,15 +4,7 @@ import type { Translate } from '@cloudhub/i18n'
 import { usePreviewContent, type PreviewTarget } from '../hooks/use-file-preview'
 import { usePreviewDisplay } from '../hooks/use-preview-display'
 
-export function FilePreviewDialog({
-  target,
-  t,
-  onOpenChange,
-}: {
-  target: PreviewTarget
-  t: Translate
-  onOpenChange: (open: boolean) => void
-}) {
+export function FilePreviewDialog({ target, t, onOpenChange }: { target: PreviewTarget; t: Translate; onOpenChange: (open: boolean) => void }) {
   const display = usePreviewDisplay(onOpenChange)
   const preview = usePreviewContent(target)
   return (
@@ -42,9 +34,7 @@ export function FilePreviewDialog({
               className="px-1.5!"
             >
               <AppWindow />
-              <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
-                W
-              </kbd>
+              <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">W</kbd>
             </Button>
             <Button
               variant="ghost"
@@ -57,52 +47,29 @@ export function FilePreviewDialog({
               className="px-1.5!"
             >
               {display.fullscreen ? <Minimize /> : <Maximize />}
-              <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
-                F
-              </kbd>
+              <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">F</kbd>
             </Button>
             <DialogClose asChild className="gap-1.5!">
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('close')}
-                aria-label={t('close')}
-                aria-keyshortcuts="Escape"
-                className="px-1.5!"
-              >
+              <Button variant="ghost" size="sm" title={t('close')} aria-label={t('close')} aria-keyshortcuts="Escape" className="px-1.5!">
                 <SquareX />
-                <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
-                  Esc
-                </kbd>
+                <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">Esc</kbd>
               </Button>
             </DialogClose>
           </div>
           {display.displayError && <p role="alert">{t('fullscreenFailed')}</p>}
           <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-md bg-muted @container-size">
-            <div
-              className="relative grid size-full min-h-0 place-items-center overflow-hidden"
-              style={preview.frameStyle}
-            >
+            <div className="relative grid size-full min-h-0 place-items-center overflow-hidden" style={preview.frameStyle}>
               {preview.failed ? (
                 <p role="alert">{t('fileOpenFailed')}</p>
               ) : !preview.url ? (
                 !preview.placeholder && <p role="status">{t('loading')}</p>
               ) : target.kind === 'pdf' ? (
-                <iframe
-                  title={target.file.name}
-                  src={`${preview.url}#toolbar=0`}
-                  onLoad={preview.onLoad}
-                  className="size-full"
-                />
+                <iframe title={target.file.name} src={`${preview.url}#toolbar=0`} onLoad={preview.onLoad} className="size-full" />
               ) : (
                 <img
                   src={preview.url}
                   alt={target.file.name}
-                  className={
-                    preview.frameStyle
-                      ? 'absolute inset-0 size-full object-cover'
-                      : 'absolute inset-0 size-full object-contain'
-                  }
+                  className={preview.frameStyle ? 'absolute inset-0 size-full object-cover' : 'absolute inset-0 size-full object-contain'}
                   onError={preview.onError}
                   onLoad={preview.onLoad}
                 />
@@ -114,10 +81,7 @@ export function FilePreviewDialog({
                     aria-hidden="true"
                     className="absolute inset-0 bg-linear-105 from-transparent from-30% via-white/30 to-transparent to-70% motion-safe:animate-preview-shimmer motion-reduce:hidden"
                   />
-                  <span
-                    role="status"
-                    className="absolute bottom-3 flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm text-foreground shadow-sm"
-                  >
+                  <span role="status" className="absolute bottom-3 flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm text-foreground shadow-sm">
                     {t('loading')}
                   </span>
                 </div>

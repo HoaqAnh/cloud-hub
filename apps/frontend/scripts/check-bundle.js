@@ -38,9 +38,7 @@ for (const chunk of chunks.filter((item) => item.isEntry)) visit(chunk.fileName)
 assert.ok(eager.size, 'Missing startup entry')
 const lazyPages = ['dashboard', 'explorer'].map((page) => {
   const suffix = '/src/app/pages/' + page + '.tsx'
-  const chunk = chunks.find((item) =>
-    Object.keys(item.modules).some((id) => id.replaceAll('\\', '/').endsWith(suffix)),
-  )
+  const chunk = chunks.find((item) => Object.keys(item.modules).some((id) => id.replaceAll('\\', '/').endsWith(suffix)))
   assert.ok(chunk?.isDynamicEntry && !eager.has(chunk.fileName), page + ' must load on demand')
   return chunk.fileName
 })

@@ -1,18 +1,9 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type KeyboardEvent,
-} from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useCombinedFiles } from './use-combined-files'
-
 import type { Account } from '@cloudhub/contracts'
 import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { fileEntry } from '../utils/file-entry'
-
 import { useExplorer } from './use-explorer'
 
 export function useExplorerContent(accounts: Account[], t: Translate) {
@@ -41,8 +32,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
   const error = combined ? state.actionError || catalog.query.error?.message : state.error
   useEffect(() => {
     const node = sentinel.current
-    if (!node || !nextPageToken || loading || error || typeof IntersectionObserver === 'undefined')
-      return
+    if (!node || !nextPageToken || loading || error || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -56,14 +46,8 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     return () => observer.disconnect()
   }, [nextPageToken, loading, error, loadMore])
   const activeProvider = accounts.find((account) => account.id === state.activeAccountId)?.provider
-  const drives = accountChoices.filter(
-    (account) => driveScope === 'all' || account.provider === driveScope,
-  )
-  const providers = [
-    ...new Map(
-      accountChoices.map((account) => [account.provider, account.providerLabel]),
-    ).entries(),
-  ]
+  const drives = accountChoices.filter((account) => driveScope === 'all' || account.provider === driveScope)
+  const providers = [...new Map(accountChoices.map((account) => [account.provider, account.providerLabel])).entries()]
   function openDrive(id: string) {
     state.selectAccount(id)
     setDriveScope(null)
@@ -106,13 +90,8 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     hasAppliedFilters,
     filesLabel: t('files').toLowerCase(),
     hasAccount: !!state.activeAccountId,
-    emptyMessage: hasAppliedFilters
-      ? t('noResults')
-      : state.activeAccountId
-        ? t('emptyFolder')
-        : t('connectToBrowse'),
-    searchChanged: (event: ChangeEvent<HTMLInputElement>) =>
-      state.setSearchQuery(event.target.value),
+    emptyMessage: hasAppliedFilters ? t('noResults') : state.activeAccountId ? t('emptyFolder') : t('connectToBrowse'),
+    searchChanged: (event: ChangeEvent<HTMLInputElement>) => state.setSearchQuery(event.target.value),
     chooseFile: () => fileInput.current?.click(),
     uploadChanged: (event: ChangeEvent<HTMLInputElement>) => {
       void state.uploadFile(event.target.files?.[0])
@@ -129,33 +108,27 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
         {
           ...state,
           navigateFolder: (item) => {
-            if (combined && item.accountId && (item.type === 'FOLDER' || item.shortcut))
-              openDrive(item.accountId)
+            if (combined && item.accountId && (item.type === 'FOLDER' || item.shortcut)) openDrive(item.accountId)
             state.navigateFolder(item)
           },
         },
         t,
       ),
     ),
-    breadcrumbs: (combined ? [{ id: undefined, name: t('allFiles') }] : state.breadcrumbs).map(
-      (crumb, index) => ({
-        ...crumb,
-        key: (crumb.id ?? 'root') + '-' + index,
-        first: index === 0,
-        last: index === state.breadcrumbs.length - 1,
-        open: () => {
-          if (!combined) state.navigateBreadcrumb(index)
-        },
-      }),
-    ),
+    breadcrumbs: (combined ? [{ id: undefined, name: t('allFiles') }] : state.breadcrumbs).map((crumb, index) => ({
+      ...crumb,
+      key: (crumb.id ?? 'root') + '-' + index,
+      first: index === 0,
+      last: index === state.breadcrumbs.length - 1,
+      open: () => {
+        if (!combined) state.navigateBreadcrumb(index)
+      },
+    })),
     searchGroups: state.searchGroups.map((group) => ({
       ...group,
       providerLabel: providerLabel(group.provider),
       select: () => openDrive(group.accountId),
-      summary:
-        group.status === 'error'
-          ? group.error || t('error')
-          : t('resultCount', { count: group.items.length }),
+      summary: group.status === 'error' ? group.error || t('error') : t('resultCount', { count: group.items.length }),
     })),
     pendingMoves: state.pendingMoves.map((move) => {
       const source = accounts.find((account) => account.id === move.sourceAccountId)

@@ -21,19 +21,9 @@ describe('web API client', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { apiRequest } = await import('./api-client')
 
-    await expect(
-      Promise.all([
-        apiRequest('/api/auth/me'),
-        apiRequest('/api/transfers/example/retry-source', { method: 'POST' }),
-      ]),
-    ).resolves.toEqual([{ authenticated: true }, { moved: true }])
+    await expect(Promise.all([apiRequest('/api/auth/me'), apiRequest('/api/transfers/example/retry-source', { method: 'POST' })])).resolves.toEqual([{ authenticated: true }, { moved: true }])
 
-    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
-      '/api/auth/csrf',
-      '/api/auth/refresh',
-      '/api/auth/me',
-      '/api/transfers/example/retry-source',
-    ])
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/api/auth/csrf', '/api/auth/refresh', '/api/auth/me', '/api/transfers/example/retry-source'])
     expect(fetchMock.mock.calls[1][1].headers.get('X-CSRF-TOKEN')).toBe('csrf-token')
     expect(fetchMock.mock.calls[3][1].headers.get('Authorization')).toBe('Bearer access')
     expect(fetchMock.mock.calls[3][1].headers.has('X-CSRF-TOKEN')).toBe(false)
@@ -45,9 +35,7 @@ describe('web API client', () => {
       .fn()
       .mockResolvedValueOnce(csrf())
       .mockResolvedValueOnce(session('old'))
-      .mockResolvedValueOnce(
-        new Response(null, { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } }),
-      )
+      .mockResolvedValueOnce(new Response(null, { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } }))
       .mockResolvedValueOnce(csrf())
       .mockResolvedValueOnce(session('fresh'))
       .mockResolvedValueOnce(

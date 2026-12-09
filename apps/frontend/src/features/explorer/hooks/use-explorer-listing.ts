@@ -3,11 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import type { Account } from '@cloudhub/contracts'
 import { explorerApi } from '../api/explorer-api'
 
-export function useExplorerListing(
-  accounts: Account[],
-  activeAccountId: string | null,
-  folderId?: string,
-) {
+export function useExplorerListing(accounts: Account[], activeAccountId: string | null, folderId?: string) {
   const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const [fileType, setFileType] = useState('all')
@@ -24,29 +20,16 @@ export function useExplorerListing(
     queryKey: ['explorer', 'folder', activeAccountId, folderId, fileType, sort],
     enabled: !!activeAccountId && !term,
     initialPageParam: '',
-    queryFn: ({ pageParam }) =>
-      explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
+    queryFn: ({ pageParam }) => explorerApi.listFiles(activeAccountId!, folderId, pageParam, fileType, sort),
     getNextPageParam: (page) => page.nextPageToken || undefined,
   })
   const search = useQuery({
-    queryKey: [
-      'explorer',
-      'search',
-      accounts.map((account) => account.id).sort(),
-      term,
-      fileType,
-      sort,
-      providerFilter,
-    ],
+    queryKey: ['explorer', 'search', accounts.map((account) => account.id).sort(), term, fileType, sort, providerFilter],
     enabled: !!activeAccountId && !!term && term === debouncedTerm,
     queryFn: () => explorerApi.search(term, fileType, sort, providerFilter),
   })
   const searchGroups = term ? (search.data?.groups ?? []) : []
-  const files = term
-    ? searchGroups.flatMap((group) =>
-        group.items.map((item) => ({ ...item, accountId: group.accountId })),
-      )
-    : (folder.data?.pages.flatMap((page) => page.items) ?? [])
+  const files = term ? searchGroups.flatMap((group) => group.items.map((item) => ({ ...item, accountId: group.accountId }))) : (folder.data?.pages.flatMap((page) => page.items) ?? [])
   const currentQuery = term ? search : folder
 
   function refreshFiles() {

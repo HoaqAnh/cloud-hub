@@ -30,10 +30,7 @@ export function onSessionEnd(listener: () => void) {
 
 async function csrfPost<T>(path: string): Promise<T> {
   const send = async () => {
-    const { headerName, token } = await apiRequest<{ headerName: string; token: string }>(
-      '/api/auth/csrf',
-      { cache: 'no-store' },
-    )
+    const { headerName, token } = await apiRequest<{ headerName: string; token: string }>('/api/auth/csrf', { cache: 'no-store' })
     return apiRequest<T>(path, { method: 'POST', headers: { [headerName]: token } })
   }
 
@@ -53,13 +50,7 @@ async function renew(version: number) {
     token = next
     return next
   } catch (error) {
-    if (
-      version === sessionVersion &&
-      !loggingOut &&
-      error instanceof ApiError &&
-      error.code === 'SESSION_INVALID'
-    )
-      endSession()
+    if (version === sessionVersion && !loggingOut && error instanceof ApiError && error.code === 'SESSION_INVALID') endSession()
     throw error
   } finally {
     if (version === sessionVersion) refreshPending = undefined
@@ -68,11 +59,7 @@ async function renew(version: number) {
 
 export async function getAccessToken(rejected?: string): Promise<string> {
   if (sessionEnded || loggingOut) throw signedOut()
-  if (
-    token &&
-    token.accessToken !== rejected &&
-    Date.parse(token.expiresAt) - Date.now() > 15_000
-  ) {
+  if (token && token.accessToken !== rejected && Date.parse(token.expiresAt) - Date.now() > 15_000) {
     return token.accessToken
   }
 

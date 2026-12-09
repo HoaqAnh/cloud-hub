@@ -8,9 +8,7 @@ import { explorerApi } from '../api/explorer-api'
 import { useExplorerContent } from './use-explorer-content'
 import { useExplorer } from './use-explorer'
 
-const accounts: Account[] = [
-  { id: 'one', displayName: 'One', email: '', provider: 'GOOGLE', status: 'ACTIVE' },
-]
+const accounts: Account[] = [{ id: 'one', displayName: 'One', email: '', provider: 'GOOGLE', status: 'ACTIVE' }]
 const file: FileItem = {
   id: 'hit',
   name: 'match',
@@ -30,58 +28,45 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it.each(['rename', 'trash'] as const)(
-  'refreshes search after %s and restores the current folder',
-  async (operation) => {
-    vi.spyOn(explorerApi, 'listPendingMoves').mockResolvedValue([])
-    vi.spyOn(explorerApi, 'listFiles').mockResolvedValue({
-      items: [{ ...file, id: 'folder-file' }],
-      nextPageToken: '',
-    })
-    let items = [file]
-    vi.spyOn(explorerApi, 'search').mockImplementation(async () => ({
-      groups: [
-        { accountId: 'other', accountName: 'Other', provider: 'DROPBOX', status: 'ok', items },
-      ],
-    }))
-    vi.spyOn(window, 'prompt').mockReturnValue('match renamed')
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    vi.spyOn(explorerApi, 'rename').mockImplementation(async () => {
-      items = [{ ...file, name: 'match renamed' }]
-      return items[0]
-    })
-    vi.spyOn(explorerApi, 'trash').mockImplementation(async () => {
-      items = []
-      return { trashed: true }
-    })
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const { result } = renderHook(() => useExplorer(accounts, (key) => key), {
-      wrapper: ({ children }: PropsWithChildren) => (
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
-      ),
-    })
-    await waitFor(() => expect(result.current.files[0]?.id).toBe('folder-file'))
-    act(() => result.current.setSearchQuery('match'))
-    await waitFor(() => expect(result.current.files[0]?.accountId).toBe('other'))
-    act(() => {
-      const hit = result.current.files[0]
-      if (operation === 'rename') result.current.confirmRename(hit)
-      else result.current.confirmTrash(hit)
-    })
-    await waitFor(() =>
-      expect(result.current.searchGroups[0]?.items).toEqual(
-        operation === 'rename' ? [{ ...file, name: 'match renamed' }] : [],
-      ),
-    )
-    expect(result.current.files.map((item) => item.name)).toEqual(
-      operation === 'rename' ? ['match renamed'] : [],
-    )
-    expect(explorerApi.listFiles).toHaveBeenCalledTimes(1)
-    act(() => result.current.setSearchQuery(''))
-    await waitFor(() => expect(result.current.files[0]?.id).toBe('folder-file'))
-    expect(result.current.searchGroups).toEqual([])
-  },
-)
+it.each(['rename', 'trash'] as const)('refreshes search after %s and restores the current folder', async (operation) => {
+  vi.spyOn(explorerApi, 'listPendingMoves').mockResolvedValue([])
+  vi.spyOn(explorerApi, 'listFiles').mockResolvedValue({
+    items: [{ ...file, id: 'folder-file' }],
+    nextPageToken: '',
+  })
+  let items = [file]
+  vi.spyOn(explorerApi, 'search').mockImplementation(async () => ({
+    groups: [{ accountId: 'other', accountName: 'Other', provider: 'DROPBOX', status: 'ok', items }],
+  }))
+  vi.spyOn(window, 'prompt').mockReturnValue('match renamed')
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(explorerApi, 'rename').mockImplementation(async () => {
+    items = [{ ...file, name: 'match renamed' }]
+    return items[0]
+  })
+  vi.spyOn(explorerApi, 'trash').mockImplementation(async () => {
+    items = []
+    return { trashed: true }
+  })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const { result } = renderHook(() => useExplorer(accounts, (key) => key), {
+    wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
+  await waitFor(() => expect(result.current.files[0]?.id).toBe('folder-file'))
+  act(() => result.current.setSearchQuery('match'))
+  await waitFor(() => expect(result.current.files[0]?.accountId).toBe('other'))
+  act(() => {
+    const hit = result.current.files[0]
+    if (operation === 'rename') result.current.confirmRename(hit)
+    else result.current.confirmTrash(hit)
+  })
+  await waitFor(() => expect(result.current.searchGroups[0]?.items).toEqual(operation === 'rename' ? [{ ...file, name: 'match renamed' }] : []))
+  expect(result.current.files.map((item) => item.name)).toEqual(operation === 'rename' ? ['match renamed'] : [])
+  expect(explorerApi.listFiles).toHaveBeenCalledTimes(1)
+  act(() => result.current.setSearchQuery(''))
+  await waitFor(() => expect(result.current.files[0]?.id).toBe('folder-file'))
+  expect(result.current.searchGroups).toEqual([])
+})
 
 it('uploads into the open folder and copies the selected file to the chosen destination', async () => {
   const other = { ...accounts[0], id: 'other' }
@@ -99,9 +84,7 @@ it('uploads into the open folder and copies the selected file to the chosen dest
   })
   const client = new QueryClient()
   const { result } = renderHook(() => useExplorer([...accounts, other], (key) => key), {
-    wrapper: ({ children }: PropsWithChildren) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
+    wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   await waitFor(() => expect(result.current.files[0]).toEqual(folder))
   act(() => result.current.navigateFolder(folder))
@@ -131,16 +114,12 @@ it('combines paginated roots and opens a folder in its source account', async ()
   }))
   const client = new QueryClient()
   const { result } = renderHook(() => useExplorerContent(connected, (key) => key), {
-    wrapper: ({ children }: PropsWithChildren) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
+    wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   act(() => result.current.chooseProvider('all'))
   await waitFor(() => expect(result.current.files).toHaveLength(2))
   act(() => result.current.loadMore())
-  await waitFor(() =>
-    expect(result.current.files.map((item) => item.name)).toEqual(['extra', 'one', 'two']),
-  )
+  await waitFor(() => expect(result.current.files.map((item) => item.name)).toEqual(['extra', 'one', 'two']))
   act(() => result.current.files[2].open())
   await waitFor(() => expect(list).toHaveBeenCalledWith('two', file.id, '', 'all', 'name'))
 })

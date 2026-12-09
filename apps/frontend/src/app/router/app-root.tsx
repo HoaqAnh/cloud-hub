@@ -35,15 +35,7 @@ export function AppRoot() {
   if (redirecting) return <LoadingPage label={locale.t('loadingCloudHub')} />
 
   return (
-    <AppLayout
-      user={auth.user}
-      locale={locale.locale}
-      t={locale.t}
-      onChangeLocale={locale.setLocale}
-      onLogout={auth.logout}
-      isLoggingOut={auth.isLoggingOut}
-      logoutError={auth.logoutError}
-    >
+    <AppLayout user={auth.user} locale={locale.locale} t={locale.t} onChangeLocale={locale.setLocale} onLogout={auth.logout} isLoggingOut={auth.isLoggingOut} logoutError={auth.logoutError}>
       <Outlet />
     </AppLayout>
   )

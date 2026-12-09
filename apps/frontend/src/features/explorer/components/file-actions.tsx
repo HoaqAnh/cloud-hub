@@ -7,13 +7,7 @@ export function FileActions({ file }: { file: FileEntry }) {
     <div className="flex items-center justify-end gap-0.5">
       {file.isFile && (
         <>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={file.download}
-            aria-label={`Download ${file.name}`}
-            className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-          >
+          <Button variant="ghost" size="icon-sm" onClick={file.download} aria-label={`Download ${file.name}`} className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
             <Download className="size-4" />
           </Button>
           <Button
