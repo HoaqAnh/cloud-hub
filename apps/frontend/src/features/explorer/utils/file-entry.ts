@@ -52,7 +52,6 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
     size,
     updated: file.modifiedAt ? new Date(file.modifiedAt).toLocaleDateString() : '—',
     open,
-    actions,
     menuActions: [openAction, ...actions],
     actionsLabel: t('itemActions', { name: file.name }),
   }

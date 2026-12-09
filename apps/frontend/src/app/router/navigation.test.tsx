@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { accountPreference } from '@/features/accounts/store/account-preference'
 import { openPage } from '../../../test/render-route'
@@ -60,7 +60,8 @@ it('copies a cross-account search result from Explorer', async () => {
   })
   const input = await screen.findByRole('textbox', { name: 'Search files and folders' })
   fireEvent.change(input, { target: { value: 'Report' } })
-  fireEvent.click(await screen.findByRole('button', { name: 'Copy Report.pdf' }))
+  fireEvent.keyDown(await screen.findByRole('button', { name: 'Actions for Report.pdf' }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Copy' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const request = calls.mock.calls.find(([url]) => url === '/api/transfers')?.[1]
@@ -91,12 +92,12 @@ it('previews images and PDFs in Explorer and releases the PDF when closed', asyn
     if (url.endsWith('/pdf/stream?inline=true')) return Response.json({ url: '/stream/pdf' })
     if (url === '/stream/pdf') return new Response('%PDF-1.4')
   })
-  fireEvent.click(await screen.findByText('Photo.png'))
+  fireEvent.doubleClick(await screen.findByRole('button', { name: 'Photo.png' }))
   const image = await screen.findByRole('img', { name: 'Photo.png' })
   expect(image.getAttribute('src')).toBe('/stream/photo')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  fireEvent.click(await screen.findByText('Report.PDF'))
-  const frame = await screen.findByTitle('Report.PDF')
+  fireEvent.keyDown(await screen.findByRole('button', { name: 'Report.PDF' }), { key: 'Enter' })
+  const frame = await within(await screen.findByRole('dialog')).findByTitle('Report.PDF')
   expect(frame.getAttribute('src')).toBe('blob:test-pdf#toolbar=0')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   expect(revoke).toHaveBeenCalledWith('blob:test-pdf')
@@ -164,7 +165,7 @@ it('restores the same preview after fullscreen and full-window viewing', async (
         })
       if (url.endsWith('/stream?inline=true')) return Response.json({ url: '/stream/photo' })
     })
-    fireEvent.click(await screen.findByText('Photo.png'))
+    fireEvent.doubleClick(await screen.findByRole('button', { name: 'Photo.png' }))
     const dialog = await screen.findByRole('dialog')
     const image = await screen.findByRole('img', { name: 'Photo.png' })
     const host = dialog.closest<HTMLDivElement>('.preview-host')!
@@ -196,7 +197,8 @@ it('restores the same preview after fullscreen and full-window viewing', async (
     Reflect.deleteProperty(document, 'exitFullscreen')
   }
 })
-it('keeps grid selection independent of menus and restores focus after Escape', async () => {
+
+it.each(['List view', 'Grid view'])('keeps selection independent of menus and restores focus after Escape in %s', async (view) => {
   await openPage('/explorer', ['Personal'], (url) => {
     if (url === '/api/accounts') return Response.json([{ id: 'Personal', provider: 'GOOGLE', displayName: 'Personal', capabilities: { trash: false } }])
     if (url.includes('/files?'))
@@ -209,11 +211,15 @@ it('keeps grid selection independent of menus and restores focus after Escape', 
       })
     if (url.endsWith('/photo/stream?inline=true')) return Response.json({ url: '/stream/photo' })
   })
-  fireEvent.click(await screen.findByRole('button', { name: 'Grid view' }))
+  fireEvent.click(await screen.findByRole('button', { name: view }))
   const folder = await screen.findByRole('button', { name: 'Photos' })
   const photo = screen.getByRole('button', { name: 'Photo.png' })
   const trigger = screen.getByRole('button', { name: 'Actions for Photo.png' })
   fireEvent.click(folder)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: view === 'List view' ? 'Grid view' : 'List view' }))
+  expect(screen.getByRole('button', { name: 'Photos' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: view }))
   const expected = ['Preview', 'Download', 'Copy', 'Move', 'Rename', 'Move to trash']
   for (const source of [photo, trigger]) {
     if (source === photo) fireEvent.contextMenu(source, { clientX: 40, clientY: 70 })

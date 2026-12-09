@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { FileEntry } from '../utils/file-entry'
 
-export function focusCard(event: MouseEvent<HTMLButtonElement>) {
+export function focusItem(event: MouseEvent<HTMLButtonElement>) {
   event.currentTarget.focus()
 }
 
-export function useFileGrid(files: FileEntry[]) {
+export function useFileSelection(files: FileEntry[]) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   return files.map((file) => ({
     file,
