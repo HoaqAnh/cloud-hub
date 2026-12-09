@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { ArrowUpDown, ChevronRight, Cloud, Folder, Grid2X2, List, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import type { Account } from '@cloudhub/contracts'
 import {
@@ -21,7 +20,7 @@ import {
 } from '@cloudhub/ui'
 import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
-import { useThumbnail } from '../hooks/use-thumbnail'
+import { FileGrid } from './file-grid'
 import type { FileEntry } from '../utils/file-entry'
 import { FilePreviewDialog } from './file-preview-dialog'
 import { FileActions } from './file-actions'
@@ -44,7 +43,7 @@ function FileName({ file }: { file: FileEntry }) {
   )
 }
 
-function FileRow({ file }: { file: FileEntry }) {
+function FileRow({ file, t }: { file: FileEntry; t: Translate }) {
   return (
     <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-muted md:grid-cols-[minmax(0,1fr)_150px_100px_170px]">
       <button onClick={file.open} className="flex min-w-0 items-center gap-3 text-left">
@@ -56,38 +55,9 @@ function FileRow({ file }: { file: FileEntry }) {
       <span className="hidden text-xs text-muted-foreground md:block">{file.updated}</span>
       <span className="hidden text-xs text-muted-foreground tabular-nums md:block">{file.size}</span>
       <span className="flex justify-end">
-        <FileActions file={file} />
+        <FileActions file={file} t={t} />
       </span>
     </div>
-  )
-}
-
-function FileThumbnail({ accountId, fileId, fallback }: { accountId: string; fileId: string; fallback: ReactNode }) {
-  const { element, url, onError, onLoad } = useThumbnail(accountId, fileId)
-  return (
-    <span ref={element} className="grid size-full place-items-center">
-      {url ? <img src={url} alt="" className="size-full object-cover" onLoad={onLoad} onError={onError} /> : fallback}
-    </span>
-  )
-}
-
-function FileCard({ file }: { file: FileEntry }) {
-  const icon = <file.Icon className="size-9" />
-
-  return (
-    <Card className="group min-w-0 gap-0 overflow-hidden py-0 transition-colors hover:border-primary/50">
-      <button onClick={file.open} className="block w-full p-2 text-left">
-        <span className={`grid h-24 place-items-center overflow-hidden rounded-xl ${file.isFolder ? 'bg-peach-surface text-peach-foreground' : 'bg-muted text-muted-foreground'}`}>
-          {file.hasThumbnail && file.accountId ? <FileThumbnail key={file.key} accountId={file.accountId} fileId={file.id} fallback={icon} /> : icon}
-        </span>
-        <span className="mt-2 block">
-          <FileName file={file} />
-        </span>
-      </button>
-      <div className="flex justify-end px-2 pb-2">
-        <FileActions file={file} />
-      </div>
-    </Card>
   )
 }
 
@@ -360,15 +330,11 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                   <span />
                 </div>
                 {state.files.map((file) => (
-                  <FileRow key={file.key} file={file} />
+                  <FileRow key={file.key} file={file} t={t} />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3">
-                {state.files.map((file) => (
-                  <FileCard key={file.key} file={file} />
-                ))}
-              </div>
+              <FileGrid files={state.files} t={t} />
             )}
 
             {state.nextPageToken && (

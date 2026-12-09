@@ -1,57 +1,38 @@
-import { ArrowRightLeft, Copy, Download, Pencil, Trash2 } from 'lucide-react'
-import { Button } from '@cloudhub/ui'
+import { Button, type ContextMenuItem } from '@cloudhub/ui'
+import type { Translate } from '@cloudhub/i18n'
 import type { FileEntry } from '../utils/file-entry'
 
-export function FileActions({ file }: { file: FileEntry }) {
+export function FileMenuItems({ file, t, Item }: { file: FileEntry; t: Translate; Item: typeof ContextMenuItem }) {
+  return file.menuActions.map(({ label, icon: Icon, disabled, run }) => (
+    <Item key={label} disabled={disabled} variant={label === 'trash' ? 'destructive' : 'default'} onSelect={run}>
+      <Icon />
+      {t(label)}
+    </Item>
+  ))
+}
+
+export function FileActions({ file, t }: { file: FileEntry; t: Translate }) {
   return (
     <div className="flex items-center justify-end gap-0.5">
-      {file.isFile && (
-        <>
-          <Button variant="ghost" size="icon-sm" onClick={file.download} aria-label={`Download ${file.name}`} className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-            <Download className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={file.copy}
-            disabled={file.capabilities?.download === false}
-            aria-label={`Copy ${file.name}`}
-            className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-          >
-            <Copy className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={file.move}
-            disabled={file.capabilities?.download === false || file.capabilities?.trash === false}
-            aria-label={`Move ${file.name}`}
-            className="text-muted-foreground hover:bg-warning-surface hover:text-warning"
-          >
-            <ArrowRightLeft className="size-4" />
-          </Button>
-        </>
-      )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={file.rename}
-        disabled={file.capabilities?.rename === false}
-        aria-label={`Rename ${file.name}`}
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      >
-        <Pencil className="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={file.trash}
-        disabled={file.capabilities?.trash === false}
-        aria-label={`Move ${file.name} to trash`}
-        className="text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
-      >
-        <Trash2 className="size-4" />
-      </Button>
+      {file.actions.map(({ label, icon: Icon, disabled, run }) => (
+        <Button
+          key={label}
+          variant="ghost"
+          size="icon-sm"
+          onClick={run}
+          disabled={disabled}
+          aria-label={`${t(label)} ${file.name}`}
+          className={
+            label === 'trash'
+              ? 'text-muted-foreground hover:bg-destructive-surface hover:text-destructive'
+              : label === 'move'
+                ? 'text-muted-foreground hover:bg-warning-surface hover:text-warning'
+                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+          }
+        >
+          <Icon className="size-4" />
+        </Button>
+      ))}
     </div>
   )
 }

@@ -128,7 +128,11 @@ it('keeps the loaded grid thumbnail visible until the full image loads', async (
     naturalHeight: { value: 160 },
   })
   fireEvent.load(thumbnail)
-  fireEvent.click(screen.getByText('Photo.png'))
+  const card = screen.getByRole('button', { name: 'Photo.png' })
+  fireEvent.click(card)
+  expect(card.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.doubleClick(card)
   const dialog = await screen.findByRole('dialog')
   const image = await screen.findByRole('img', { name: 'Photo.png' })
   const frame = image.parentElement!
@@ -191,4 +195,44 @@ it('restores the same preview after fullscreen and full-window viewing', async (
     Reflect.deleteProperty(document, 'fullscreenElement')
     Reflect.deleteProperty(document, 'exitFullscreen')
   }
+})
+it('keeps grid selection independent of menus and restores focus after Escape', async () => {
+  await openPage('/explorer', ['Personal'], (url) => {
+    if (url === '/api/accounts') return Response.json([{ id: 'Personal', provider: 'GOOGLE', displayName: 'Personal', capabilities: { trash: false } }])
+    if (url.includes('/files?'))
+      return Response.json({
+        items: [
+          { id: 'photo', name: 'Photo.png', type: 'FILE', iconKind: 'image' },
+          { id: 'folder', name: 'Photos', type: 'FOLDER' },
+        ],
+        nextPageToken: '',
+      })
+    if (url.endsWith('/photo/stream?inline=true')) return Response.json({ url: '/stream/photo' })
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Grid view' }))
+  const folder = await screen.findByRole('button', { name: 'Photos' })
+  const photo = screen.getByRole('button', { name: 'Photo.png' })
+  const trigger = screen.getByRole('button', { name: 'Actions for Photo.png' })
+  fireEvent.click(folder)
+  const expected = ['Preview', 'Download', 'Copy', 'Move', 'Rename', 'Move to trash']
+  for (const source of [photo, trigger]) {
+    if (source === photo) fireEvent.contextMenu(source, { clientX: 40, clientY: 70 })
+    else fireEvent.keyDown(source, { key: 'Enter' })
+    const menu = await screen.findByRole('menu')
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(expected)
+    expect(screen.getByRole('menuitem', { name: 'Move' }).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('menuitem', { name: 'Move to trash' }).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(source))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(photo.getAttribute('aria-pressed')).toBe('false')
+    expect(folder.getAttribute('aria-pressed')).toBe('true')
+  }
+  fireEvent.contextMenu(folder)
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Open', 'Rename', 'Move to trash'])
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(folder))
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Preview' }))
+  expect(await screen.findByRole('img', { name: 'Photo.png' })).toBeDefined()
 })
