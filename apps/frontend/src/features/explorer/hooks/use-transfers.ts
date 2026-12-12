@@ -1,11 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Account, FileItem, TransferTarget } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
 import { explorerApi } from '../api/explorer-api'
 import type { PendingMove } from '../types'
 
-export function useTransfers(accounts: Account[], activeAccountId: string | null, t: Translate, refreshFiles: () => Promise<void>) {
+export function useTransfers(accounts: Account[], activeAccountId: string | null, refreshFiles: () => Promise<void>) {
+  const { t } = useTranslation()
   const [transferTarget, setTransferTarget] = useState<TransferTarget | null>(null)
   const [transferDestinationAccount, setTransferDestinationAccount] = useState('')
   const [transferring, setTransferring] = useState(false)
@@ -58,7 +59,7 @@ export function useTransfers(accounts: Account[], activeAccountId: string | null
       setTransferTarget(null)
       await refreshFiles()
     } catch (reason) {
-      setTransferError(reason instanceof Error ? reason.message : t('error'))
+      setTransferError(reason instanceof Error ? reason.message : t('common.error'))
     } finally {
       setTransferring(false)
     }

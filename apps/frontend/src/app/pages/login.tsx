@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { Cloud, LockKeyhole } from 'lucide-react'
 import { Alert, AlertDescription, Button } from '@cloudhub/ui'
 import heroImage from '@/assets/hero.png'
 import type { LoginPageProps } from '@/features/auth'
 import { ThemeSelect } from '@/shared/components/theme-select'
 
-export function LoginPage({ t, error }: LoginPageProps) {
+export function LoginPage({ error }: LoginPageProps) {
+  const { t } = useTranslation()
   return (
     <main className="grid min-h-screen bg-background text-foreground lg:grid-cols-[1.05fr_0.95fr]">
       <section className="hidden overflow-hidden border-r border-border bg-sidebar lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -23,7 +25,7 @@ export function LoginPage({ t, error }: LoginPageProps) {
 
       <section className="relative flex items-center justify-center px-6 py-20">
         <div className="absolute top-6 right-6">
-          <ThemeSelect t={t} />
+          <ThemeSelect />
         </div>
         <div className="w-full max-w-sm">
           <div className="mb-10 flex items-center gap-3 lg:hidden">
@@ -34,8 +36,8 @@ export function LoginPage({ t, error }: LoginPageProps) {
             <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-brand-surface text-brand-surface-foreground">
               <LockKeyhole className="size-5" />
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight">{t('welcomeBack')}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{t('signInDescription')}</p>
+            <h2 className="text-2xl font-semibold tracking-tight">{t('auth.welcomeBack')}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t('auth.signInDescription')}</p>
           </div>
 
           {error && (
@@ -46,7 +48,7 @@ export function LoginPage({ t, error }: LoginPageProps) {
           <Button asChild className="h-11 w-full">
             <a href="/api/auth/oidc/google">
               <Cloud className="size-4" />
-              {t('signInWithGoogle')}
+              {t('auth.signInWithGoogle')}
             </a>
           </Button>
         </div>

@@ -1,10 +1,8 @@
 import { Alert, AlertDescription } from '@cloudhub/ui'
 import { ExplorerContent } from '@/features/explorer'
 import { useAccounts } from '@/features/accounts'
-import { useLocale } from '@/shared/hooks/use-locale'
 
 export default function ExplorerRouteView() {
-  const locale = useLocale()
   const accounts = useAccounts()
   return (
     <div className="space-y-4">
@@ -13,7 +11,7 @@ export default function ExplorerRouteView() {
           <AlertDescription>{accounts.error.message}</AlertDescription>
         </Alert>
       )}
-      <ExplorerContent accounts={accounts.accounts} accountsLoading={accounts.isLoading} t={locale.t} />
+      <ExplorerContent accounts={accounts.accounts} accountsLoading={accounts.isLoading} />
     </div>
   )
 }

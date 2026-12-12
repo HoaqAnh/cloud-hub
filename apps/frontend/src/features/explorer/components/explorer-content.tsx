@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ArrowUpDown, ChevronRight, Cloud, Folder, Grid2X2, List, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import type { Account } from '@cloudhub/contracts'
 import {
@@ -18,7 +19,6 @@ import {
   SelectValue,
   Skeleton,
 } from '@cloudhub/ui'
-import type { Translate } from '@cloudhub/i18n'
 import { useExplorerContent } from '../hooks/use-explorer-content'
 import { FileItems } from './file-items'
 import { FilePreviewDialog } from './file-preview-dialog'
@@ -27,59 +27,60 @@ import { TransferDialog } from './transfer-dialog'
 interface ExplorerContentProps {
   accounts: Account[]
   accountsLoading: boolean
-  t: Translate
 }
 
-function EmptyState({ hasAccount, message, onClearFilters, t }: { hasAccount: boolean; message: string; onClearFilters?: () => void; t: Translate }) {
+function EmptyState({ hasAccount, message, onClearFilters }: { hasAccount: boolean; message: string; onClearFilters?: () => void }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
       <span className="grid size-14 place-items-center text-muted-foreground">{hasAccount ? <Folder className="size-7" /> : <Cloud className="size-7" />}</span>
       <p className="mt-4 text-sm font-medium text-foreground">{message}</p>
       {onClearFilters && (
         <Button variant="outline" size="sm" onClick={onClearFilters} className="mt-4 border-border bg-card text-foreground hover:bg-muted">
-          {t('clearFilters')}
+          {t('search.clearFilters')}
         </Button>
       )}
     </div>
   )
 }
 
-export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerContentProps) {
-  const state = useExplorerContent(accounts, t)
+export function ExplorerContent({ accounts, accountsLoading }: ExplorerContentProps) {
+  const { t } = useTranslation()
+  const state = useExplorerContent(accounts)
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">{t('allFiles')}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{t('browseAndOrganize')}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem]">{t('explorer.allFiles')}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t('explorer.browseAndOrganize')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input ref={state.fileInput} type="file" className="hidden" onChange={state.uploadChanged} />
           <Button variant="outline" onClick={state.confirmCreateFolder} disabled={state.overview || !state.activeAccountId || state.selectedCapabilities?.createFolder === false}>
             <Plus className="size-4" />
-            {t('newFolder')}
+            {t('explorer.newFolder')}
           </Button>
           <Button onClick={state.chooseFile} disabled={state.overview || !state.activeAccountId || state.uploading || state.selectedCapabilities?.upload === false}>
             <Upload className="size-4" />
-            {t('upload')}
+            {t('explorer.upload')}
           </Button>
           <Button variant="outline" onClick={state.refresh} disabled={state.showDrives || !state.activeAccountId || state.loading}>
             <RefreshCw className={`size-4 ${state.loading ? 'animate-spin' : ''}`} />
-            {t('refresh')}
+            {t('common.refresh')}
           </Button>
         </div>
       </div>
 
       {state.pendingMovesError && (
         <Alert variant="destructive">
-          <AlertDescription>{t('pendingMovesLoadFailed')}</AlertDescription>
+          <AlertDescription>{t('transfer.pendingMovesLoadFailed')}</AlertDescription>
         </Alert>
       )}
       {state.pendingMoves.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('pendingMoves')}</CardTitle>
-            <CardDescription>{t('pendingMovesDescription')}</CardDescription>
+            <CardTitle>{t('transfer.pendingMoves')}</CardTitle>
+            <CardDescription>{t('transfer.pendingMovesDescription')}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-3">
@@ -95,7 +96,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                     )}
                   </div>
                   <Button variant="outline" size="sm" disabled={move.disabled} onClick={move.retry}>
-                    {move.pending ? t('loading') : t('retrySourceTrash')}
+                    {move.pending ? t('common.loading') : t('transfer.retrySourceTrash')}
                   </Button>
                 </li>
               ))}
@@ -112,50 +113,53 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
               value={state.searchQuery}
               onChange={state.searchChanged}
               onKeyDown={state.handleSearchKeyDown}
-              aria-label={t('search')}
-              placeholder={t('search')}
+              aria-label={t('search.placeholder')}
+              placeholder={t('search.placeholder')}
               className="h-10 border-border bg-muted pl-9 focus-visible:border-ring focus-visible:ring-ring"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
             <Select value={state.fileType} onValueChange={state.setFileType}>
-              <SelectTrigger aria-label={t('filterByType')} className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring">
+              <SelectTrigger
+                aria-label={t('search.filterByType')}
+                className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t('allTypes')}</SelectItem>
-                <SelectItem value="folder">{t('folders')}</SelectItem>
-                <SelectItem value="image">{t('images')}</SelectItem>
-                <SelectItem value="doc">{t('word')}</SelectItem>
-                <SelectItem value="excel">{t('excel')}</SelectItem>
-                <SelectItem value="pdf">{t('pdf')}</SelectItem>
-                <SelectItem value="file">{t('files')}</SelectItem>
+                <SelectItem value="all">{t('explorer.allTypes')}</SelectItem>
+                <SelectItem value="folder">{t('explorer.folders')}</SelectItem>
+                <SelectItem value="image">{t('explorer.images')}</SelectItem>
+                <SelectItem value="doc">{t('explorer.word')}</SelectItem>
+                <SelectItem value="excel">{t('explorer.excel')}</SelectItem>
+                <SelectItem value="pdf">{t('explorer.pdf')}</SelectItem>
+                <SelectItem value="file">{t('explorer.files')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={state.sort} onValueChange={state.setSort}>
-              <SelectTrigger aria-label={t('sortBy')} className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring">
+              <SelectTrigger aria-label={t('search.sortBy')} className="h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring">
                 <ArrowUpDown className="mr-1 size-4 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="name">{t('sortNameAsc')}</SelectItem>
-                <SelectItem value="name-desc">{t('sortNameDesc')}</SelectItem>
-                <SelectItem value="size">{t('sortSizeAsc')}</SelectItem>
-                <SelectItem value="size-desc">{t('sortSizeDesc')}</SelectItem>
-                <SelectItem value="modified">{t('sortModifiedAsc')}</SelectItem>
-                <SelectItem value="modified-desc">{t('sortModifiedDesc')}</SelectItem>
+                <SelectItem value="name">{t('search.sortNameAsc')}</SelectItem>
+                <SelectItem value="name-desc">{t('search.sortNameDesc')}</SelectItem>
+                <SelectItem value="size">{t('search.sortSizeAsc')}</SelectItem>
+                <SelectItem value="size-desc">{t('search.sortSizeDesc')}</SelectItem>
+                <SelectItem value="modified">{t('search.sortModifiedAsc')}</SelectItem>
+                <SelectItem value="modified-desc">{t('search.sortModifiedDesc')}</SelectItem>
               </SelectContent>
             </Select>
             {state.searching ? (
               <Select value={state.providerFilter} onValueChange={state.setProviderFilter}>
                 <SelectTrigger
-                  aria-label={t('filterByProvider')}
+                  aria-label={t('search.filterByProvider')}
                   className="col-span-2 h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
                 >
-                  <SelectValue placeholder={t('allProviders')} />
+                  <SelectValue placeholder={t('explorer.allProviders')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('allProviders')}</SelectItem>
+                  <SelectItem value="all">{t('explorer.allProviders')}</SelectItem>
                   <SelectItem value="GOOGLE">Google Drive</SelectItem>
                   <SelectItem value="DROPBOX">Dropbox</SelectItem>
                   <SelectItem value="ONEDRIVE">OneDrive</SelectItem>
@@ -164,13 +168,13 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             ) : (
               <Select value={state.browseProvider} onValueChange={state.chooseProvider} disabled={!accounts.length}>
                 <SelectTrigger
-                  aria-label={t('selectAccount')}
+                  aria-label={t('explorer.selectAccount')}
                   className="col-span-2 h-10 w-full min-w-0 border-transparent bg-muted shadow-none text-foreground focus-visible:border-ring focus-visible:ring-ring sm:col-span-1"
                 >
-                  <SelectValue placeholder={t('selectAccount')} />
+                  <SelectValue placeholder={t('explorer.selectAccount')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('all')}</SelectItem>
+                  <SelectItem value="all">{t('common.all')}</SelectItem>
                   {state.providers.map(([provider, label]) => (
                     <SelectItem key={provider} value={provider}>
                       {label}
@@ -242,7 +246,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                     variant="ghost"
                     size="icon-sm"
                     onClick={state.listView}
-                    aria-label={t('listView')}
+                    aria-label={t('explorer.listView')}
                     aria-pressed={state.view === 'list'}
                     className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
                   >
@@ -252,7 +256,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                     variant="ghost"
                     size="icon-sm"
                     onClick={state.gridView}
-                    aria-label={t('gridView')}
+                    aria-label={t('explorer.gridView')}
                     aria-pressed={state.view === 'grid'}
                     className="size-7 rounded-none border-b-2 border-transparent text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
                   >
@@ -265,7 +269,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
             {state.uploading && (
               <div className="border-b border-border bg-accent px-4 py-3">
                 <div className="mb-2 flex justify-between text-xs font-medium text-accent-foreground">
-                  <span>{t('uploading')}</span>
+                  <span>{t('explorer.uploading')}</span>
                   <span>{state.uploadProgress}%</span>
                 </div>
                 <Progress value={state.uploadProgress} className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary" />
@@ -278,27 +282,27 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
                   <AlertDescription>{state.error}</AlertDescription>
                 </Alert>
                 <Button variant="outline" onClick={state.refresh}>
-                  {t('tryAgain')}
+                  {t('common.tryAgain')}
                 </Button>
               </div>
             ) : accountsLoading && accounts.length === 0 ? (
               <div role="status" className="flex items-center justify-center gap-2 px-6 py-16 text-sm text-muted-foreground">
                 <RefreshCw className="size-4 animate-spin text-accent-foreground" />
-                {t('loadingAccounts')}
+                {t('accounts.loadingAccounts')}
               </div>
             ) : (state.loading || state.nextPageToken) && state.files.length === 0 ? (
-              <Skeleton role="status" aria-label={t('loading')} className="my-2 h-16 w-full" />
+              <Skeleton role="status" aria-label={t('common.loading')} className="my-2 h-16 w-full" />
             ) : state.files.length === 0 ? (
-              <EmptyState hasAccount={state.hasAccount} message={state.emptyMessage} onClearFilters={state.hasAppliedFilters ? state.clearFilters : undefined} t={t} />
+              <EmptyState hasAccount={state.hasAccount} message={state.emptyMessage} onClearFilters={state.hasAppliedFilters ? state.clearFilters : undefined} />
             ) : (
-              <FileItems files={state.files} view={state.view} t={t} />
+              <FileItems files={state.files} view={state.view} />
             )}
 
             {state.nextPageToken && (
               <div ref={state.sentinel} className="border-t border-border p-4">
                 <Button variant="outline" onClick={state.loadMore} disabled={state.loading} className="w-full border-border bg-card text-foreground hover:bg-muted">
                   {state.loading && <Skeleton className="h-3 w-12" />}
-                  {t('loadMore')}
+                  {t('common.loadMore')}
                 </Button>
               </div>
             )}
@@ -306,9 +310,7 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         )}
       </section>
 
-      {state.preview.target && (
-        <FilePreviewDialog key={`${state.preview.target.accountId}:${state.preview.target.file.id}`} target={state.preview.target} t={t} onOpenChange={state.preview.onOpenChange} />
-      )}
+      {state.preview.target && <FilePreviewDialog key={`${state.preview.target.accountId}:${state.preview.target.file.id}`} target={state.preview.target} onOpenChange={state.preview.onOpenChange} />}
 
       <TransferDialog
         target={state.transferTarget}
@@ -317,7 +319,6 @@ export function ExplorerContent({ accounts, accountsLoading, t }: ExplorerConten
         transferring={state.transferring}
         partialMove={state.partialMove}
         error={state.transferError}
-        t={t}
         onOpenChange={state.transferOpenChanged}
         onDestinationAccountChange={state.setTransferDestinationAccount}
         onTransfer={state.transferFile}

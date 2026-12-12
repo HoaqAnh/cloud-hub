@@ -1,10 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { AppWindow, Maximize, Minimize, SquareX } from 'lucide-react'
 import { Button, Dialog, DialogClose, DialogContent, DialogTitle } from '@cloudhub/ui'
-import type { Translate } from '@cloudhub/i18n'
 import { usePreviewContent, type PreviewTarget } from '../hooks/use-file-preview'
 import { usePreviewDisplay } from '../hooks/use-preview-display'
 
-export function FilePreviewDialog({ target, t, onOpenChange }: { target: PreviewTarget; t: Translate; onOpenChange: (open: boolean) => void }) {
+export function FilePreviewDialog({ target, onOpenChange }: { target: PreviewTarget; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation()
   const display = usePreviewDisplay(onOpenChange)
   const preview = usePreviewContent(target)
   return (
@@ -26,9 +27,9 @@ export function FilePreviewDialog({ target, t, onOpenChange }: { target: Preview
             <Button
               variant="ghost"
               size="sm"
-              title={`${t(display.fullWindow ? 'restoreWindow' : 'fullWindow')} (W)`}
+              title={`${t(display.fullWindow ? 'preview.restoreWindow' : 'preview.fullWindow')} (W)`}
               aria-keyshortcuts="W"
-              aria-label={t(display.fullWindow ? 'restoreWindow' : 'fullWindow')}
+              aria-label={t(display.fullWindow ? 'preview.restoreWindow' : 'preview.fullWindow')}
               disabled={display.fullscreen}
               onClick={display.toggleFullWindow}
               className="px-1.5!"
@@ -39,9 +40,9 @@ export function FilePreviewDialog({ target, t, onOpenChange }: { target: Preview
             <Button
               variant="ghost"
               size="sm"
-              title={`${t(display.fullscreen ? 'exitFullscreen' : 'enterFullscreen')} (F)`}
+              title={`${t(display.fullscreen ? 'preview.exitFullscreen' : 'preview.enterFullscreen')} (F)`}
               aria-keyshortcuts="F"
-              aria-label={t(display.fullscreen ? 'exitFullscreen' : 'enterFullscreen')}
+              aria-label={t(display.fullscreen ? 'preview.exitFullscreen' : 'preview.enterFullscreen')}
               disabled={!display.fullscreenAvailable}
               onClick={display.toggleFullscreen}
               className="px-1.5!"
@@ -50,19 +51,19 @@ export function FilePreviewDialog({ target, t, onOpenChange }: { target: Preview
               <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">F</kbd>
             </Button>
             <DialogClose asChild className="gap-1.5!">
-              <Button variant="ghost" size="sm" title={t('close')} aria-label={t('close')} aria-keyshortcuts="Escape" className="px-1.5!">
+              <Button variant="ghost" size="sm" title={t('common.close')} aria-label={t('common.close')} aria-keyshortcuts="Escape" className="px-1.5!">
                 <SquareX />
                 <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-xs text-muted-foreground">Esc</kbd>
               </Button>
             </DialogClose>
           </div>
-          {display.displayError && <p role="alert">{t('fullscreenFailed')}</p>}
+          {display.displayError && <p role="alert">{t('preview.fullscreenFailed')}</p>}
           <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-md bg-muted @container-size">
             <div className="relative grid size-full min-h-0 place-items-center overflow-hidden" style={preview.frameStyle}>
               {preview.failed ? (
-                <p role="alert">{t('fileOpenFailed')}</p>
+                <p role="alert">{t('preview.fileOpenFailed')}</p>
               ) : !preview.url ? (
-                !preview.placeholder && <p role="status">{t('loading')}</p>
+                !preview.placeholder && <p role="status">{t('common.loading')}</p>
               ) : target.kind === 'pdf' ? (
                 <iframe title={target.file.name} src={`${preview.url}#toolbar=0`} onLoad={preview.onLoad} className="size-full" />
               ) : (
@@ -82,7 +83,7 @@ export function FilePreviewDialog({ target, t, onOpenChange }: { target: Preview
                     className="absolute inset-0 bg-linear-105 from-transparent from-30% via-white/30 to-transparent to-70% motion-safe:animate-preview-shimmer motion-reduce:hidden"
                   />
                   <span role="status" className="absolute bottom-3 flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm text-foreground shadow-sm">
-                    {t('loading')}
+                    {t('common.loading')}
                   </span>
                 </div>
               )}

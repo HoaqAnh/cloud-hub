@@ -1,4 +1,3 @@
-import type { Translate } from '@cloudhub/i18n'
 import type { Account, FileItem, TransferTarget } from '@cloudhub/contracts'
 
 export interface FilePage {
@@ -20,7 +19,6 @@ export interface TransferDialogProps {
   transferring: boolean
   partialMove: { fileName: string } | null
   error: string
-  t: Translate
   onOpenChange: (open: boolean) => void
   onDestinationAccountChange: (accountId: string) => void
   onTransfer: (folderId?: string) => void
@@ -34,5 +32,4 @@ export interface DestinationFolderProps {
   error: string
   onCancel: () => void
   onTransfer: (folderId?: string) => void
-  t: Translate
 }
