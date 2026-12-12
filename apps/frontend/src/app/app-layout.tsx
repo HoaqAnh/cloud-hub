@@ -1,10 +1,9 @@
-import { Check, ChevronDown, Cloud, Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, ChevronDown, Cloud, Languages, LogOut } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Alert, AlertDescription, Avatar, AvatarFallback, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Separator } from '@cloudhub/ui'
 import type { AuthUser } from '@cloudhub/contracts'
 import type { Locale, Translate } from '@cloudhub/i18n'
 import type { ReactNode } from 'react'
-import { useTheme } from '@/shared/hooks/use-theme'
 import { useAppLayout } from './use-app-layout'
 
 interface AppLayoutProps {
@@ -19,14 +18,7 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLoggingOut, logoutError, children }: AppLayoutProps) {
-  const { username, initials } = useAppLayout(user)
-
-  const { theme, changeTheme } = useTheme()
-  const themeOptions = [
-    { value: 'system', label: t('themeSystem'), icon: Monitor },
-    { value: 'light', label: t('themeLight'), icon: Sun },
-    { value: 'dark', label: t('themeDark'), icon: Moon },
-  ] as const
+  const { username, initials, themeOptions, languageOptions } = useAppLayout(user, locale, onChangeLocale)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -46,8 +38,7 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" aria-label={`${t('accountMenu')} · ${username}`}
-                className="h-10 gap-2 rounded-full pl-1 pr-2.5 data-[state=open]:bg-muted">
+              <Button variant="ghost" aria-label={`${t('accountMenu')} · ${username}`} className="h-10 gap-2 rounded-full pl-1 pr-2.5 data-[state=open]:bg-muted">
                 <Avatar className="size-8">
                   <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
                 </Avatar>
@@ -63,21 +54,21 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
               <Separator className="my-1" />
               <div role="group" aria-label={t('appearance')}>
                 <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('appearance')}</p>
-                {themeOptions.map(({ value, label, icon: Icon }) => (
-                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={theme === value} onSelect={() => changeTheme(value)}>
-                    <Icon /> {label}
-                    {theme === value && <Check className="ml-auto text-primary" />}
+                {themeOptions.map(({ value, label, icon: Icon, selected, select }) => (
+                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
+                    <Icon /> {t(label)}
+                    {selected && <Check className="ml-auto text-primary" />}
                   </DropdownMenuItem>
                 ))}
               </div>
               <Separator className="my-1" />
               <div role="group" aria-label={t('language')}>
                 <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('language')}</p>
-                {(['vi', 'en'] as const).map((value) => (
-                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={locale === value} onSelect={() => onChangeLocale(value)}>
+                {languageOptions.map(({ value, selected, select }) => (
+                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
                     <Languages />
                     <span lang={value}>{value === 'vi' ? 'Tiếng Việt' : 'English'}</span>
-                    {locale === value && <Check className="ml-auto text-primary" />}
+                    {selected && <Check className="ml-auto text-primary" />}
                   </DropdownMenuItem>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { readThemePreference, saveThemePreference, type ThemePreference } from '@/shared/lib/theme'
 
 export function useTheme() {
@@ -9,5 +9,10 @@ export function useTheme() {
     saveThemePreference(next)
   }
 
-  return { theme, changeTheme }
+  function selectTheme(event: ChangeEvent<HTMLSelectElement>) {
+    const value = event.currentTarget.value
+    if (value === 'system' || value === 'dark' || value === 'light') changeTheme(value)
+  }
+
+  return { theme, changeTheme, selectTheme }
 }

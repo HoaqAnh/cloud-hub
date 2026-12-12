@@ -68,7 +68,9 @@ export function DashboardContent(props: DashboardContentProps) {
         <div className="min-w-0">
           <h2 className="mb-4 text-lg font-semibold tracking-tight">{t('accounts')}</h2>
           {isLoading ? (
-            <p role="status" className="border-t border-border py-4 text-sm text-muted-foreground">{t('loadingAccounts')}</p>
+            <p role="status" className="border-t border-border py-4 text-sm text-muted-foreground">
+              {t('loadingAccounts')}
+            </p>
           ) : (
             <div className="space-y-5">
               {accountGroups.map((group) => (
@@ -78,37 +80,44 @@ export function DashboardContent(props: DashboardContentProps) {
                       <ProviderLogo provider={group.id} />
                       {group.name}
                     </h3>
-                    <Button variant="ghost" size="sm" disabled={connecting} onClick={group.connect}
-                      aria-label={`${t('connect')} ${group.name}`} className="text-primary">
+                    <Button variant="ghost" size="sm" disabled={connecting} onClick={group.connect} aria-label={`${t('connect')} ${group.name}`} className="text-primary">
                       <Plus className="size-4" />
                       {t('connect')}
                     </Button>
                   </div>
-                  {!!group.accounts.length && <ul className="divide-y divide-border border-b border-border">
-                    {group.accounts.map((account) => (
-                      <li key={account.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
-                        <div className="min-w-0 flex-[1_1_12rem]">
-                          <p className="break-all text-sm font-medium">{account.email || '—'}</p>
-                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                            <span className="sr-only">{t('driveStorage')} </span>{account.usage}
-                          </p>
-                          {account.quotaError && <p className="mt-1 break-words text-xs text-warning">{account.quotaError}</p>}
-                        </div>
-                        <Badge variant={account.statusVariant}>{account.status}</Badge>
-                        <div className="ml-auto flex items-center gap-1">
-                          <Button variant="ghost" size="sm" onClick={account.browse}>
-                            {t('explorer')}
-                            <ArrowUpRight className="size-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={account.disconnect}
-                            aria-label={`${t('disconnect')} ${group.name} ${account.email || account.id}`}
-                            title={t('disconnect')} className="size-9 text-muted-foreground hover:text-destructive">
-                            <Unplug className="size-4" />
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>}
+                  {!!group.accounts.length && (
+                    <ul className="divide-y divide-border border-b border-border">
+                      {group.accounts.map((account) => (
+                        <li key={account.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
+                          <div className="min-w-0 flex-[1_1_12rem]">
+                            <p className="break-all text-sm font-medium">{account.email || '—'}</p>
+                            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                              <span className="sr-only">{t('driveStorage')} </span>
+                              {account.usage}
+                            </p>
+                            {account.quotaError && <p className="mt-1 break-words text-xs text-warning">{account.quotaError}</p>}
+                          </div>
+                          <Badge variant={account.statusVariant}>{account.status}</Badge>
+                          <div className="ml-auto flex items-center gap-1">
+                            <Button variant="ghost" size="sm" onClick={account.browse}>
+                              {t('explorer')}
+                              <ArrowUpRight className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={account.disconnect}
+                              aria-label={`${t('disconnect')} ${group.name} ${account.email || account.id}`}
+                              title={t('disconnect')}
+                              className="size-9 text-muted-foreground hover:text-destructive"
+                            >
+                              <Unplug className="size-4" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               ))}
             </div>
