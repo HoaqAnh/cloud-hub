@@ -1,7 +1,8 @@
 import { useDashboardContent } from '../hooks/use-dashboard-content'
-import { ArrowUpRight, Database, Cloud, HardDrive, Plus, RefreshCw, ShieldCheck, Unplug } from 'lucide-react'
-import { Alert, AlertDescription, Badge, Button, Card, CardContent, CardHeader, CardTitle, Progress } from '@cloudhub/ui'
+import { ArrowUpRight, Database, Cloud, HardDrive, Plus, ShieldCheck, Unplug } from 'lucide-react'
+import { Alert, AlertDescription, Badge, Button, Card, CardContent } from '@cloudhub/ui'
 import type { DashboardContentProps } from '../types'
+import { ProviderLogo } from './provider-logo'
 
 function StatCard({ label, value, detail, icon: Icon, tint }: { label: string; value: string; detail: string; icon: typeof Cloud; tint: string }) {
   return (
@@ -21,8 +22,8 @@ function StatCard({ label, value, detail, icon: Icon, tint }: { label: string; v
 }
 
 export function DashboardContent(props: DashboardContentProps) {
-  const { t, isLoading, connecting, error, onRefresh } = props
-  const { accounts, providers, openExplorer, showProviders, accountCount, usedStorage, providerCount } = useDashboardContent(props)
+  const { t, isLoading, connecting, error } = props
+  const { accountGroups, openExplorer, accountCount, usedStorage, providerCount } = useDashboardContent(props)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -31,10 +32,6 @@ export function DashboardContent(props: DashboardContentProps) {
           <p className="mt-2 text-sm text-muted-foreground">{t('workspaceDescription')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={onRefresh} disabled={isLoading}>
-            <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
-            {t('refresh')}
-          </Button>
           <Button onClick={openExplorer}>
             <HardDrive className="size-4" />
             {t('allFiles')}
@@ -67,118 +64,56 @@ export function DashboardContent(props: DashboardContentProps) {
         <StatCard label={t('activeProviders')} value={providerCount} detail={t('providerSummary')} icon={ShieldCheck} tint="bg-lavender-surface text-lavender-foreground" />
       </section>
 
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">{t('accounts')}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{t('storageDescription')}</p>
-            </div>
-            <Badge variant="secondary">
-              {accounts.length} {t('connected')}
-            </Badge>
-          </div>
+      <section className="min-w-0">
+        <div className="min-w-0">
+          <h2 className="mb-4 text-lg font-semibold tracking-tight">{t('accounts')}</h2>
           {isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[0, 1].map((item) => (
-                <Card key={item} className="h-52 animate-pulse border-border bg-card">
-                  <CardContent className="p-5">
-                    <div className="h-10 w-10 rounded-xl bg-muted" />
-                    <div className="mt-6 h-4 w-36 rounded bg-muted" />
-                    <div className="mt-3 h-3 w-48 rounded bg-muted" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : accounts.length ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {accounts.map((account) => (
-                <Card key={account.id}>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground">
-                        <Cloud className="size-5" />
-                      </span>
-                      <Badge variant={account.statusVariant}>{account.status}</Badge>
-                    </div>
-                    <div className="pt-1">
-                      <CardTitle className="text-base">{account.displayName}</CardTitle>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">{account.email}</p>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                      <span>{t('driveStorage')}</span>
-                      <span>{account.usage}</span>
-                    </div>
-                    <Progress value={account.percentage} className="h-1.5 bg-accent **:data-[slot=progress-indicator]:bg-primary" />
-                    {account.quotaError && (
-                      <p className="mt-2 truncate text-xs text-warning" title={account.quotaError}>
-                        {account.quotaError}
-                      </p>
-                    )}
-                    <div className="mt-4 flex items-center gap-2">
-                      <Button onClick={account.browse} className="h-9 flex-1">
-                        {t('explorer')}
-                        <ArrowUpRight className="size-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={account.disconnect}
-                        aria-label={`${t('disconnect')} ${account.displayName}`}
-                        className="size-9 border-border text-muted-foreground hover:border-destructive/35 hover:bg-destructive-surface hover:text-destructive"
-                      >
-                        <Unplug className="size-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <p role="status" className="border-t border-border py-4 text-sm text-muted-foreground">{t('loadingAccounts')}</p>
           ) : (
-            <Card className="border-dashed border-border bg-card">
-              <CardContent className="flex flex-col items-center px-6 py-12 text-center">
-                <span className="grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
-                  <Cloud className="size-7" />
-                </span>
-                <h3 className="mt-5 text-base font-semibold text-foreground">{t('noAccounts')}</h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">{t('connectFirst')}</p>
-                <Button onClick={showProviders} className="mt-5">
-                  <Plus className="size-4" />
-                  {t('connectStorage')}
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="space-y-5">
+              {accountGroups.map((group) => (
+                <section key={group.id} aria-label={group.name}>
+                  <div className="flex items-center justify-between gap-3 rounded-md bg-muted px-3 py-2">
+                    <h3 className="flex items-center gap-3 text-sm font-semibold">
+                      <ProviderLogo provider={group.id} />
+                      {group.name}
+                    </h3>
+                    <Button variant="ghost" size="sm" disabled={connecting} onClick={group.connect}
+                      aria-label={`${t('connect')} ${group.name}`} className="text-primary">
+                      <Plus className="size-4" />
+                      {t('connect')}
+                    </Button>
+                  </div>
+                  {!!group.accounts.length && <ul className="divide-y divide-border border-b border-border">
+                    {group.accounts.map((account) => (
+                      <li key={account.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
+                        <div className="min-w-0 flex-[1_1_12rem]">
+                          <p className="break-all text-sm font-medium">{account.email || '—'}</p>
+                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                            <span className="sr-only">{t('driveStorage')} </span>{account.usage}
+                          </p>
+                          {account.quotaError && <p className="mt-1 break-words text-xs text-warning">{account.quotaError}</p>}
+                        </div>
+                        <Badge variant={account.statusVariant}>{account.status}</Badge>
+                        <div className="ml-auto flex items-center gap-1">
+                          <Button variant="ghost" size="sm" onClick={account.browse}>
+                            {t('explorer')}
+                            <ArrowUpRight className="size-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={account.disconnect}
+                            aria-label={`${t('disconnect')} ${group.name} ${account.email || account.id}`}
+                            title={t('disconnect')} className="size-9 text-muted-foreground hover:text-destructive">
+                            <Unplug className="size-4" />
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>}
+                </section>
+              ))}
+            </div>
           )}
         </div>
-
-        <Card id="providers" className="scroll-mt-32 rounded-2xl">
-          <CardHeader>
-            <CardTitle className="text-base">{t('connectStorage')}</CardTitle>
-            <p className="text-sm leading-5 text-muted-foreground">{t('connectProviderDescription')}</p>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {providers.map(({ id, label, icon: Icon, tint, connect }) => (
-              <button
-                key={id}
-                type="button"
-                disabled={connecting}
-                onClick={connect}
-                className="group flex w-full items-center justify-between rounded-xl disabled:opacity-60 border border-border p-3 transition-colors hover:border-primary/50 hover:bg-accent"
-              >
-                <span className="flex items-center gap-3">
-                  <span className={`grid size-10 place-items-center rounded-xl ${tint}`}>
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="text-sm font-medium text-foreground">{t(label)}</span>
-                </span>
-                <Plus className="size-4 text-muted-foreground transition-colors group-hover:text-accent-foreground" />
-              </button>
-            ))}
-            <p className="pt-3 text-xs leading-5 text-muted-foreground">{t('authorizationNotice')}</p>
-          </CardContent>
-        </Card>
       </section>
     </div>
   )

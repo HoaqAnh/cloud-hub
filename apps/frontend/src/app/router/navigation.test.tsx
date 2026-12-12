@@ -17,6 +17,9 @@ it('opens the account chosen on Dashboard in Explorer', async () => {
   const choice = await screen.findByRole('combobox', { name: 'Select a storage account' })
   await waitFor(() => expect(choice.textContent).toContain('Google Drive'))
   expect(calls.mock.calls.some(([url]) => url.startsWith('/api/accounts/Work/files?'))).toBe(true)
+  fireEvent.click(screen.getByRole('link', { name: 'CloudHub' }))
+  await screen.findByRole('heading', { name: 'Overview' })
+  expect(history.location.pathname).toBe('/dashboard')
 })
 
 it('uses the first available account on a direct Explorer visit after a disconnect', async () => {

@@ -1,4 +1,6 @@
 {
+  "connect": "Connect",
+  "accountMenu": "Account menu",
   "appName": "CloudHub",
   "workspace": "Workspace",
   "workspaceDescription": "Your connected storage, brought together in one place.",
@@ -38,8 +40,7 @@
   "loadingAccounts": "Loading accounts…",
   "workspaceSearch": "Cloud workspace",
   "skipToContent": "Skip to content",
-  "switchToVietnamese": "Switch language to Vietnamese",
-  "switchToEnglish": "Switch language to English",
+  "language": "Language",
   "notifications": "Notifications",
   "appearance": "Appearance",
   "themeSystem": "System",

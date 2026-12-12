@@ -35,7 +35,6 @@ export function useDashboard() {
     t,
     connecting: connect.isPending,
     onConnect: connect.mutate,
-    onRefresh: () => void state.refetch(),
     onBrowse: browse,
     onDisconnect: disconnect,
     error: state.error ?? state.disconnectError ?? connect.error ?? (cancelled ? new Error(t('storageConnectCancelled')) : null),
