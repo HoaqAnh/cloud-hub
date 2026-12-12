@@ -1,10 +1,9 @@
-import { Cloud, Languages, LogOut } from 'lucide-react'
+import { Check, ChevronDown, Cloud, Languages, LogOut } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-import { Alert, AlertDescription, Avatar, AvatarFallback, Button, Separator } from '@cloudhub/ui'
+import { Alert, AlertDescription, Avatar, AvatarFallback, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Separator } from '@cloudhub/ui'
 import type { AuthUser } from '@cloudhub/contracts'
 import type { Locale, Translate } from '@cloudhub/i18n'
 import type { ReactNode } from 'react'
-import { ThemeSelect } from '@/shared/components/theme-select'
 import { useAppLayout } from './use-app-layout'
 
 interface AppLayoutProps {
@@ -19,7 +18,7 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLoggingOut, logoutError, children }: AppLayoutProps) {
-  const { username, initials, toggleLocale, links } = useAppLayout(user, locale, onChangeLocale)
+  const { username, initials, themeOptions, languageOptions } = useAppLayout(user, locale, onChangeLocale)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -29,59 +28,56 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
       >
         {t('skipToContent')}
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-360 flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6 lg:px-10">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[calc(80rem+5rem)] flex-wrap items-center justify-between gap-x-6 px-4 sm:px-6 lg:px-10">
           <Link to="/dashboard" className="flex h-16 items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Cloud className="size-5" />
             </span>
             <span className="text-xl font-semibold tracking-tight">CloudHub</span>
           </Link>
-          <nav aria-label={t('workspace')} className="order-last flex w-full gap-2 sm:order-0 sm:mr-auto sm:w-auto">
-            {links.map(({ to, label, icon: Icon, active }) => (
-              <Link
-                key={to}
-                to={to}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-11 shrink-0 items-center gap-3 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-sidebar-ring ${
-                  active ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Icon className="size-4.5" />
-                {t(label)}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeSelect t={t} />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={locale === 'en' ? t('switchToVietnamese') : t('switchToEnglish')}
-              onClick={toggleLocale}
-              className="size-9 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            >
-              <Languages className="size-4" />
-            </Button>
-            <Separator orientation="vertical" className="mx-1 hidden h-7 sm:block" />
-            <Avatar className="size-8 border border-border">
-              <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
-            </Avatar>
-            <div className="hidden min-w-0 md:block">
-              <p className="max-w-36 truncate text-sm font-medium text-foreground">{username}</p>
-              <p className="text-xs text-muted-foreground">{t('personalWorkspace')}</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={isLoggingOut}
-              onClick={onLogout}
-              aria-label={t('signOut')}
-              className="ml-1 size-9 text-muted-foreground hover:bg-destructive-surface hover:text-destructive"
-            >
-              <LogOut className="size-4" />
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" aria-label={`${t('accountMenu')} · ${username}`} className="h-10 gap-2 rounded-full pl-1 pr-2.5 data-[state=open]:bg-muted">
+                <Avatar className="size-8">
+                  <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
+                </Avatar>
+                <span className="hidden max-w-36 truncate sm:block">{username}</span>
+                <ChevronDown className="size-3.5 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-xl p-2">
+              <div className="px-2 py-2">
+                <p className="break-all text-sm font-semibold">{username}</p>
+                <p className="text-xs text-muted-foreground">{t('personalWorkspace')}</p>
+              </div>
+              <Separator className="my-1" />
+              <div role="group" aria-label={t('appearance')}>
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('appearance')}</p>
+                {themeOptions.map(({ value, label, icon: Icon, selected, select }) => (
+                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
+                    <Icon /> {t(label)}
+                    {selected && <Check className="ml-auto text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </div>
+              <Separator className="my-1" />
+              <div role="group" aria-label={t('language')}>
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('language')}</p>
+                {languageOptions.map(({ value, selected, select }) => (
+                  <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
+                    <Languages />
+                    <span lang={value}>{value === 'vi' ? 'Tiếng Việt' : 'English'}</span>
+                    {selected && <Check className="ml-auto text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </div>
+              <Separator className="my-1" />
+              <DropdownMenuItem variant="destructive" disabled={isLoggingOut} onSelect={onLogout}>
+                <LogOut /> {t('signOut')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 

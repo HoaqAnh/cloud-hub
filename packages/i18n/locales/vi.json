@@ -1,4 +1,6 @@
 {
+  "connect": "Kết nối",
+  "accountMenu": "Menu tài khoản",
   "appName": "CloudHub",
   "workspace": "Không gian làm việc",
   "workspaceDescription": "Tất cả dịch vụ lưu trữ đám mây ở cùng một nơi.",
@@ -38,8 +40,7 @@
   "loadingAccounts": "Đang tải tài khoản…",
   "workspaceSearch": "Không gian đám mây",
   "skipToContent": "Chuyển đến nội dung chính",
-  "switchToVietnamese": "Chuyển ngôn ngữ sang tiếng Việt",
-  "switchToEnglish": "Chuyển ngôn ngữ sang tiếng Anh",
+  "language": "Ngôn ngữ",
   "notifications": "Thông báo",
   "appearance": "Giao diện",
   "themeSystem": "Hệ thống",
