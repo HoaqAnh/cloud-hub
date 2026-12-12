@@ -34,6 +34,7 @@ export function useDashboard() {
     ...state,
     t,
     connecting: connect.isPending,
+    onRefresh: () => void state.refetch(),
     onConnect: connect.mutate,
     onBrowse: browse,
     onDisconnect: disconnect,

@@ -9,6 +9,7 @@ export interface DashboardContentProps {
   error: Error | null
   t: Translate
   connecting: boolean
+  onRefresh: () => void
   onConnect: (provider: string) => void
   onDisconnect: (account: Account) => void
   onBrowse: (account: Account) => void

@@ -80,17 +80,19 @@ export function DashboardContent(props: DashboardContentProps) {
                       <ProviderLogo provider={group.id} />
                       {group.name}
                     </h3>
-                    <Button variant="ghost" size="sm" disabled={connecting} onClick={group.connect} aria-label={`${t('connect')} ${group.name}`} className="text-primary">
-                      <Plus className="size-4" />
-                      {t('connect')}
-                    </Button>
+                    {group.connect && (
+                      <Button variant="ghost" size="sm" disabled={connecting} onClick={group.connect} aria-label={`${t('connect')} ${group.name}`} className="text-primary">
+                        <Plus className="size-4" />
+                        {t('connect')}
+                      </Button>
+                    )}
                   </div>
                   {!!group.accounts.length && (
                     <ul className="divide-y divide-border border-b border-border">
                       {group.accounts.map((account) => (
                         <li key={account.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
                           <div className="min-w-0 flex-[1_1_12rem]">
-                            <p className="break-all text-sm font-medium">{account.email || '—'}</p>
+                            <p className="break-all text-sm font-medium">{account.email}</p>
                             <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                               <span className="sr-only">{t('driveStorage')} </span>
                               {account.usage}
@@ -107,7 +109,7 @@ export function DashboardContent(props: DashboardContentProps) {
                               variant="ghost"
                               size="icon"
                               onClick={account.disconnect}
-                              aria-label={`${t('disconnect')} ${group.name} ${account.email || account.id}`}
+                              aria-label={`${t('disconnect')} ${group.name} ${account.email === group.name ? account.id : account.email}`}
                               title={t('disconnect')}
                               className="size-9 text-muted-foreground hover:text-destructive"
                             >

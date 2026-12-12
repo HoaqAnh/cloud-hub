@@ -1,12 +1,38 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, expectTypeOf, it, vi } from 'vitest'
+import type { DashboardContentProps, useDashboard } from '@/features/accounts'
 import { accountPreference } from '@/features/accounts/store/account-preference'
 import { openPage } from '../../../test/render-route'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+it('exposes the refresh callback to dashboard callers', () => {
+  expectTypeOf<DashboardContentProps['onRefresh']>().toEqualTypeOf<() => void>()
+  expectTypeOf<ReturnType<typeof useDashboard>>().toExtend<DashboardContentProps>()
+})
+
+it('keeps unknown providers visible and uses the group name for missing emails', async () => {
+  await openPage('/dashboard', [], (url) => {
+    if (url === '/api/accounts')
+      return Response.json([
+        { id: 'a', provider: 'Box', displayName: 'Personal', email: 'box@example.com', status: 'ACTIVE' },
+        { id: 'b', provider: 'BOX', displayName: 'Work', email: '', status: 'ACTIVE' },
+        { id: 'c', provider: 'google_drive', displayName: 'Cloud', email: '', status: 'ACTIVE' },
+      ])
+  })
+  const box = within(await screen.findByRole('region', { name: 'Box' }))
+  const rows = box.getAllByRole('listitem')
+  expect(rows).toHaveLength(2)
+  expect(within(rows[0]).getByText('box@example.com')).toBeTruthy()
+  expect(within(rows[1]).getByText('Box')).toBeTruthy()
+  expect(box.queryByRole('button', { name: 'Connect Box' })).toBeNull()
+  const google = within(screen.getByRole('region', { name: 'Google Drive' }))
+  expect(within(google.getByRole('listitem')).getByText('Google Drive')).toBeTruthy()
+  expect(google.getByRole('button', { name: 'Connect Google Drive' })).toBeTruthy()
 })
 
 it('opens the account chosen on Dashboard in Explorer', async () => {

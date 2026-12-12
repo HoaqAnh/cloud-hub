@@ -37,12 +37,23 @@ export function useDashboardContent(props: DashboardContentProps) {
       disconnect: () => props.onDisconnect(account),
     }
   })
-  const accountGroups = providers.map(({ id, label }) => ({
-    id,
-    name: t(label),
-    accounts: rows.filter((account) => account.provider.toLowerCase() === id),
-    connect: () => props.onConnect(id),
-  }))
+  type Group = { id: string; name: string; accounts: typeof rows; connect?: () => void }
+  const groups = new Map<string, Group>()
+  for (const { id, label } of providers) {
+    groups.set(id, { id, name: t(label), accounts: [], connect: () => props.onConnect(id) })
+  }
+  for (const row of rows) {
+    const provider = row.provider.trim()
+    const key = provider.toLowerCase()
+    const id = key === 'google_drive' ? 'google' : key
+    let group = groups.get(id)
+    if (!group) {
+      group = { id, name: provider || '—', accounts: [] }
+      groups.set(id, group)
+    }
+    group.accounts.push({ ...row, email: row.email?.trim() || group.name })
+  }
+  const accountGroups = Array.from(groups.values())
 
   return {
     accountGroups,
