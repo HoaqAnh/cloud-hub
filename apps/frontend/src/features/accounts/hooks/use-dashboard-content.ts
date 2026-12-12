@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
 import { formatSize } from '@/shared/utils/format'
 import type { DashboardContentProps } from '../types'
@@ -5,34 +6,35 @@ import type { DashboardContentProps } from '../types'
 const providers = [
   {
     id: 'google',
-    label: 'connectGoogle' as const,
+    label: 'accounts.connectGoogle' as const,
   },
   {
     id: 'dropbox',
-    label: 'connectDropbox' as const,
+    label: 'accounts.connectDropbox' as const,
   },
   {
     id: 'onedrive',
-    label: 'connectOneDrive' as const,
+    label: 'accounts.connectOneDrive' as const,
   },
 ]
 
 export function useDashboardContent(props: DashboardContentProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
-  const { accounts, quotas, quotaErrors, t } = props
+  const { accounts, quotas, quotaErrors } = props
   const totalUsage = Object.values(quotas).reduce((sum, quota) => sum + quota.usage, 0)
   const rows = accounts.map((account) => {
     const quota = quotas[account.id]
     const quotaError = quotaErrors[account.id]
-    const limit = quota?.limit > 0 ? formatSize(quota.limit) : t('unlimited')
+    const limit = quota?.limit > 0 ? formatSize(quota.limit) : t('accounts.unlimited')
     const status = account.status?.toUpperCase()
     const connected = !status || status === 'CONNECTED' || status === 'ACTIVE'
     return {
       ...account,
       quotaError,
-      status: connected ? t('accountStatus') : account.status,
+      status: connected ? t('accounts.accountStatus') : account.status,
       statusVariant: connected ? ('success' as const) : status === 'NEEDS_RECONNECT' ? ('warning' as const) : ('destructive' as const),
-      usage: quota ? formatSize(quota.usage) + ' / ' + limit : quotaError ? t('error') : '—',
+      usage: quota ? formatSize(quota.usage) + ' / ' + limit : quotaError ? t('common.error') : '—',
       browse: () => props.onBrowse(account),
       disconnect: () => props.onDisconnect(account),
     }

@@ -37,6 +37,7 @@ test('TSX accepts hook results and JSX maps, and rejects inline logic', async ()
   }
   const valid = "import { useItems } from './use-items'; export function Items() { const items = useItems(); return <>{items.map(item => <button onClick={item.open}>{item.label}</button>)}</> }"
   assert.deepEqual(await messages(valid), [])
+  assert.deepEqual(await messages("import { useTranslation } from 'react-i18next'; export function View() { const { t } = useTranslation(); return <p>{t('explorer.files')}</p> }"), [])
   for (const statement of [
     'return <button onClick={() => submit()} />',
     'useEffect(() => {}, []); return null',

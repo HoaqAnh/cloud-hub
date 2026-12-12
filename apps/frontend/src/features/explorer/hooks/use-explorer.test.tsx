@@ -7,6 +7,7 @@ import type { Account, FileItem } from '@cloudhub/contracts'
 import { explorerApi } from '../api/explorer-api'
 import { useExplorerContent } from './use-explorer-content'
 import { useExplorer } from './use-explorer'
+import '../../../../test/translate'
 
 const accounts: Account[] = [{ id: 'one', displayName: 'One', email: '', provider: 'GOOGLE', status: 'ACTIVE' }]
 const file: FileItem = {
@@ -49,7 +50,7 @@ it.each(['rename', 'trash'] as const)('refreshes search after %s and restores th
     return { trashed: true }
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const { result } = renderHook(() => useExplorer(accounts, (key) => key), {
+  const { result } = renderHook(() => useExplorer(accounts), {
     wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   await waitFor(() => expect(result.current.files[0]?.id).toBe('folder-file'))
@@ -83,7 +84,7 @@ it('uploads into the open folder and copies the selected file to the chosen dest
     sourceFileId: file.id,
   })
   const client = new QueryClient()
-  const { result } = renderHook(() => useExplorer([...accounts, other], (key) => key), {
+  const { result } = renderHook(() => useExplorer([...accounts, other]), {
     wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   await waitFor(() => expect(result.current.files[0]).toEqual(folder))
@@ -113,7 +114,7 @@ it('combines paginated roots and opens a folder in its source account', async ()
     nextPageToken: id === 'two' && !folder && !token ? 'extra' : '',
   }))
   const client = new QueryClient()
-  const { result } = renderHook(() => useExplorerContent(connected, (key) => key), {
+  const { result } = renderHook(() => useExplorerContent(connected), {
     wrapper: ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   act(() => result.current.chooseProvider('all'))

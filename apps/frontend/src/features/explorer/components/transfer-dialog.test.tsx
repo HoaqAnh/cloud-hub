@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Account, FileItem } from '@cloudhub/contracts'
 import { explorerApi } from '../api/explorer-api'
 import { TransferDialog } from './transfer-dialog'
+import '../../../../test/translate'
 
 vi.mock('../api/explorer-api', () => ({ explorerApi: { listFiles: vi.fn() } }))
 
@@ -56,7 +57,6 @@ describe('transfer destination', () => {
           transferring={false}
           partialMove={null}
           error=""
-          t={(key) => key}
           onOpenChange={() => {}}
           onDestinationAccountChange={() => {}}
           onTransfer={transfer}
@@ -65,19 +65,19 @@ describe('transfer destination', () => {
     )
 
     const view = render(dialog('target'))
-    fireEvent.click(await screen.findByRole('button', { name: 'moreFolders' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'transfer.moreFolders' }))
     expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', undefined, 'page2', 'folder', 'name')
     fireEvent.click(await screen.findByRole('button', { name: 'Second folder' }))
     expect(explorerApi.listFiles).toHaveBeenLastCalledWith('target', 'sub', '', 'folder', 'name')
-    fireEvent.click(screen.getByRole('button', { name: 'move' }))
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.move' }))
     expect(transfer).toHaveBeenLastCalledWith('sub')
-    fireEvent.click(screen.getByRole('button', { name: 'parentFolder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'transfer.parentFolder' }))
     expect(await screen.findByRole('button', { name: 'First folder' })).toBeDefined()
 
     view.rerender(dialog('other'))
-    expect(await screen.findByText('noSubfolders')).toBeDefined()
+    expect(await screen.findByText('transfer.noSubfolders')).toBeDefined()
     expect(explorerApi.listFiles).toHaveBeenLastCalledWith('other', undefined, '', 'folder', 'name')
-    fireEvent.click(screen.getByRole('button', { name: 'move' }))
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.move' }))
     expect(transfer).toHaveBeenLastCalledWith(undefined)
   })
 })

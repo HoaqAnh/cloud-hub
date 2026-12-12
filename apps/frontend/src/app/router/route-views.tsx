@@ -1,13 +1,13 @@
+import { useTranslation } from 'react-i18next'
 import { Suspense } from 'react'
 import { Navigate } from '@tanstack/react-router'
-import { useLocale } from '@/shared/hooks/use-locale'
 import { DashboardRouteView, ExplorerRouteView } from './lazy-pages'
 function RouteLoading() {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   return (
     <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
       <span className="size-4 animate-spin rounded-full border-2 border-border border-t-primary" />
-      {t('loading')}...
+      {t('common.loading')}...
     </div>
   )
 }

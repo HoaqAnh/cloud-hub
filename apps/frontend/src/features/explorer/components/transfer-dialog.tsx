@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ArrowRightLeft, Copy } from 'lucide-react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@cloudhub/ui'
 import type { TransferDialogProps, DestinationFolderProps } from '../types'
@@ -5,7 +6,8 @@ import { useTransferDialog } from '../hooks/use-transfer-dialog'
 import { useDestinationFolders } from '../hooks/use-destination-folders'
 
 export function TransferDialog(props: TransferDialogProps) {
-  const { target, destinationAccount, transferring, partialMove, error, t, onOpenChange, onDestinationAccountChange, onTransfer } = props
+  const { t } = useTranslation()
+  const { target, destinationAccount, transferring, partialMove, error, onOpenChange, onDestinationAccountChange, onTransfer } = props
   const { destinations, cancel, filesLabel } = useTransferDialog(props)
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
@@ -15,17 +17,17 @@ export function TransferDialog(props: TransferDialogProps) {
             {target?.mode === 'COPY' ? <Copy className="size-5" /> : <ArrowRightLeft className="size-5" />}
           </div>
           <DialogTitle>
-            {target?.mode === 'COPY' ? t('copy') : t('move')} {filesLabel}
+            {target?.mode === 'COPY' ? t('explorer.copy') : t('explorer.move')} {filesLabel}
           </DialogTitle>
           <DialogDescription className="truncate text-muted-foreground">{target?.file.name}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <label className="block space-y-2 text-sm font-medium">
-            {t('destinationAccount')}
+            {t('transfer.destinationAccount')}
             <Select disabled={transferring || !!partialMove} value={destinationAccount} onValueChange={onDestinationAccountChange}>
               <SelectTrigger className="h-10 w-full border-border bg-card text-foreground focus-visible:border-ring focus-visible:ring-ring">
-                <SelectValue placeholder={t('destinationAccount')} />
+                <SelectValue placeholder={t('transfer.destinationAccount')} />
               </SelectTrigger>
               <SelectContent>
                 {destinations.map((account) => (
@@ -48,7 +50,6 @@ export function TransferDialog(props: TransferDialogProps) {
             error={error}
             onCancel={cancel}
             onTransfer={onTransfer}
-            t={t}
           />
         )}
       </DialogContent>
@@ -57,18 +58,19 @@ export function TransferDialog(props: TransferDialogProps) {
 }
 
 function DestinationFolders(props: DestinationFolderProps) {
-  const { accountId, mode, pending, partialMove, error, onCancel, t } = props
+  const { t } = useTranslation()
+  const { accountId, mode, pending, partialMove, error, onCancel } = props
   const { folder, folderPath, folders, items, up, more, retry, transfer } = useDestinationFolders(props)
   return (
     <>
       {accountId && !partialMove && (
         <div className="space-y-2 text-sm" aria-busy={folders.isFetching}>
           <p className="break-all">
-            {t('destinationFolder')}: {folderPath}
+            {t('transfer.destinationFolder')}: {folderPath}
           </p>
           {folder && (
             <Button type="button" size="sm" variant="outline" disabled={pending} onClick={up}>
-              {t('parentFolder')}
+              {t('transfer.parentFolder')}
             </Button>
           )}
           <div className="max-h-48 overflow-y-auto">
@@ -78,26 +80,26 @@ function DestinationFolders(props: DestinationFolderProps) {
               </Button>
             ))}
           </div>
-          {folders.isPending && <p role="status">{t('loading')}</p>}
+          {folders.isPending && <p role="status">{t('common.loading')}</p>}
           {folders.isError && (
             <div role="alert">
-              {t('error')}{' '}
+              {t('common.error')}{' '}
               <Button type="button" variant="outline" size="sm" onClick={retry}>
-                {t('tryAgain')}
+                {t('common.tryAgain')}
               </Button>
             </div>
           )}
           {!folders.isError && folders.hasNextPage && (
             <Button type="button" variant="outline" disabled={folders.isFetching || pending} onClick={more}>
-              {folders.isFetching ? t('loading') : t('moreFolders')}
+              {folders.isFetching ? t('common.loading') : t('transfer.moreFolders')}
             </Button>
           )}
-          {!folders.isPending && !folders.isError && !items.length && !folders.hasNextPage && <p>{t('noSubfolders')}</p>}
+          {!folders.isPending && !folders.isError && !items.length && !folders.hasNextPage && <p>{t('transfer.noSubfolders')}</p>}
         </div>
       )}
       {partialMove && (
         <div role="status" className="wrap-break-word text-sm">
-          <p>{t('partialMove')}</p>
+          <p>{t('transfer.partialMove')}</p>
           <p>
             {folderPath} / {partialMove.fileName}
           </p>
@@ -110,10 +112,10 @@ function DestinationFolders(props: DestinationFolderProps) {
       )}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
-          {partialMove ? t('close') : t('cancel')}
+          {partialMove ? t('common.close') : t('common.cancel')}
         </Button>
         <Button type="button" disabled={pending || !accountId} onClick={transfer}>
-          {pending ? t('loading') : partialMove ? t('retrySourceTrash') : mode === 'COPY' ? t('copy') : t('move')}
+          {pending ? t('common.loading') : partialMove ? t('transfer.retrySourceTrash') : mode === 'COPY' ? t('explorer.copy') : t('explorer.move')}
         </Button>
       </DialogFooter>
     </>

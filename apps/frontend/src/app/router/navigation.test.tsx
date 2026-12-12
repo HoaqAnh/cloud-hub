@@ -15,6 +15,20 @@ it('exposes the refresh callback to dashboard callers', () => {
   expectTypeOf<ReturnType<typeof useDashboard>>().toExtend<DashboardContentProps>()
 })
 
+it('updates the mounted dashboard when the account menu language changes', async () => {
+  await openPage('/dashboard', [])
+  await screen.findByRole('heading', { name: 'Overview' })
+  fireEvent.keyDown(screen.getByRole('button', { name: /Account menu/ }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Tiếng Việt' }))
+  try {
+    await screen.findByRole('heading', { name: 'Tổng quan' })
+    expect(document.documentElement.lang).toBe('vi')
+    expect(localStorage.getItem('cloudhub:locale')).toBe('vi')
+  } finally {
+    localStorage.removeItem('cloudhub:locale')
+  }
+})
+
 it('keeps unknown providers visible and uses the group name for missing emails', async () => {
   await openPage('/dashboard', [], (url) => {
     if (url === '/api/accounts')

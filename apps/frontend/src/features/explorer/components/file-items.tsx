@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { EllipsisVertical } from 'lucide-react'
 import {
@@ -13,7 +14,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@cloudhub/ui'
-import type { Translate } from '@cloudhub/i18n'
 import { focusItem, useFileSelection } from '../hooks/use-file-selection'
 import { useThumbnail } from '../hooks/use-thumbnail'
 import type { FileEntry } from '../utils/file-entry'
@@ -30,7 +30,7 @@ function FileThumbnail({ accountId, fileId, fallback }: { accountId: string; fil
 
 type View = 'list' | 'grid'
 
-function FileItem({ file, selected, select, handleKeyDown, view, t }: ReturnType<typeof useFileSelection>[number] & { view: View; t: Translate }) {
+function FileItem({ file, selected, select, handleKeyDown, view }: ReturnType<typeof useFileSelection>[number] & { view: View }) {
   const icon = <file.Icon className={view === 'grid' ? 'size-9' : 'size-4.5'} />
   return (
     <div
@@ -84,7 +84,7 @@ function FileItem({ file, selected, select, handleKeyDown, view, t }: ReturnType
         </ContextMenuTrigger>
         <ContextMenuContent aria-label={file.actionsLabel}>
           <ContextMenuGroup>
-            <FileMenuItems file={file} t={t} Item={ContextMenuItem} />
+            <FileMenuItems file={file} Item={ContextMenuItem} />
           </ContextMenuGroup>
         </ContextMenuContent>
       </ContextMenu>
@@ -96,7 +96,7 @@ function FileItem({ file, selected, select, handleKeyDown, view, t }: ReturnType
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuGroup>
-            <FileMenuItems file={file} t={t} Item={DropdownMenuItem} />
+            <FileMenuItems file={file} Item={DropdownMenuItem} />
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -104,19 +104,20 @@ function FileItem({ file, selected, select, handleKeyDown, view, t }: ReturnType
   )
 }
 
-export function FileItems({ files, view, t }: { files: FileEntry[]; view: View; t: Translate }) {
+export function FileItems({ files, view }: { files: FileEntry[]; view: View }) {
+  const { t } = useTranslation()
   const items = useFileSelection(files)
   return (
     <div className={view === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2 py-3' : undefined}>
       {view === 'list' && (
         <div className="hidden grid-cols-[minmax(0,1fr)_150px_100px] gap-3 border-b border-border bg-muted py-2.5 pl-4 pr-16 text-xs font-semibold text-muted-foreground md:grid">
-          <span>{t('name')}</span>
-          <span>{t('modified')}</span>
-          <span>{t('size')}</span>
+          <span>{t('explorer.name')}</span>
+          <span>{t('explorer.modified')}</span>
+          <span>{t('explorer.size')}</span>
         </div>
       )}
       {items.map((item) => (
-        <FileItem key={item.file.key} {...item} view={view} t={t} />
+        <FileItem key={item.file.key} {...item} view={view} />
       ))}
     </div>
   )

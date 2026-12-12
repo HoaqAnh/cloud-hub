@@ -1,6 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { Account, Breadcrumb, FileItem } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { explorerApi } from '../api/explorer-api'
 import { useTransfers } from './use-transfers'
@@ -8,10 +8,11 @@ import { useFilePreview } from './use-file-preview'
 import { useExplorerListing } from './use-explorer-listing'
 import { useAccountSelection } from '@/features/accounts'
 
-export function useExplorer(accounts: Account[], t: Translate) {
+export function useExplorer(accounts: Account[]) {
+  const { t } = useTranslation()
   const { activeAccountId, selectedAccount, select } = useAccountSelection(accounts)
   const [folderId, setFolderId] = useState<string>()
-  const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>(() => [{ name: t('myDrive') }])
+  const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>(() => [{ name: t('explorer.myDrive') }])
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -22,13 +23,13 @@ export function useExplorer(accounts: Account[], t: Translate) {
   const listing = useExplorerListing(accounts, activeAccountId, folderId)
   const preview = useFilePreview()
   const { refreshFiles } = listing
-  const transfers = useTransfers(accounts, activeAccountId, t, refreshFiles)
+  const transfers = useTransfers(accounts, activeAccountId, refreshFiles)
 
   function selectAccount(accountId: string) {
     const account = accounts.find((item) => item.id === accountId)
     select(accountId)
     setFolderId(undefined)
-    setBreadcrumbs([{ name: account ? `${providerLabel(account.provider)} ${t('root')}` : t('myDrive') }])
+    setBreadcrumbs([{ name: account ? `${providerLabel(account.provider)} ${t('explorer.root')}` : t('explorer.myDrive') }])
     listing.setSearchQuery('')
   }
 
@@ -78,7 +79,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     setError('')
     const tab = window.open('about:blank', '_blank')
     if (!tab) {
-      setError(t('filePopupBlocked'))
+      setError(t('preview.filePopupBlocked'))
       return
     }
     tab.opener = null
@@ -87,7 +88,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
       tab.location.replace(url)
     } catch (reason) {
       tab.close()
-      setError(reason instanceof Error ? reason.message : t('fileOpenFailed'))
+      setError(reason instanceof Error ? reason.message : t('preview.fileOpenFailed'))
     }
   }
 
@@ -158,12 +159,12 @@ export function useExplorer(accounts: Account[], t: Translate) {
   }
 
   function confirmCreateFolder() {
-    const name = window.prompt(t('folderName'))
+    const name = window.prompt(t('explorer.folderName'))
     if (name?.trim()) void createFolder(name)
   }
 
   function confirmRename(file: FileItem) {
-    const name = window.prompt(t('newName'), file.name)
+    const name = window.prompt(t('explorer.newName'), file.name)
     if (name?.trim() && name.trim() !== file.name) void renameFile(file, name)
   }
 
@@ -171,7 +172,7 @@ export function useExplorer(accounts: Account[], t: Translate) {
     const accountId = file.accountId ?? activeAccountId
     const account = accounts.find((item) => item.id === accountId)
     const provider = account ? providerLabel(account.provider) : 'cloud'
-    if (window.confirm(`${t('moveToTrashConfirm')} "${file.name}" ${provider} ${t('toProviderTrash')}`)) {
+    if (window.confirm(`${t('explorer.moveToTrashConfirm')} "${file.name}" ${provider} ${t('explorer.toProviderTrash')}`)) {
       void trashFile(file)
     }
   }

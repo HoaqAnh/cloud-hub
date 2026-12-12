@@ -23,10 +23,10 @@ export const renderOnly = {
     }
     return {
       ImportDeclaration({ source, specifiers }) {
-        if (source.value.startsWith('.') || source.value.startsWith('@/')) {
-          for (const spec of specifiers) {
-            if (/^use[A-Z]/.test(spec.imported?.name)) customHooks.add(spec.local.name)
-          }
+        const local = source.value.startsWith('.') || source.value.startsWith('@/')
+        for (const spec of specifiers) {
+          const name = spec.imported?.name
+          if ((local && /^use[A-Z]/.test(name)) || (source.value === 'react-i18next' && name === 'useTranslation')) customHooks.add(spec.local.name)
         }
       },
       VariableDeclarator(node) {

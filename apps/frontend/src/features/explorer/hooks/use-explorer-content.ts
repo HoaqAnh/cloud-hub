@@ -1,13 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useCombinedFiles } from './use-combined-files'
 import type { Account } from '@cloudhub/contracts'
-import type { Translate } from '@cloudhub/i18n'
 import { providerLabel } from '@/shared/utils/format'
 import { fileEntry } from '../utils/file-entry'
 import { useExplorer } from './use-explorer'
 
-export function useExplorerContent(accounts: Account[], t: Translate) {
-  const state = useExplorer(accounts, t)
+export function useExplorerContent(accounts: Account[]) {
+  const { t } = useTranslation()
+  const state = useExplorer(accounts)
   const fileInput = useRef<HTMLInputElement>(null)
   const accountChoices = accounts.map((account) => ({
     ...account,
@@ -64,7 +65,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
   }
 
   function handlePendingMoveRetry(retryId: string, name: string) {
-    if (window.confirm(`${t('retrySourceTrash')}: ${name}?`)) {
+    if (window.confirm(`${t('transfer.retrySourceTrash')}: ${name}?`)) {
       state.pendingMoveRetry.mutate(retryId)
     }
   }
@@ -88,9 +89,9 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
     fileInput,
     handleSearchKeyDown,
     hasAppliedFilters,
-    filesLabel: t('files').toLowerCase(),
+    filesLabel: t('explorer.files').toLowerCase(),
     hasAccount: !!state.activeAccountId,
-    emptyMessage: hasAppliedFilters ? t('noResults') : state.activeAccountId ? t('emptyFolder') : t('connectToBrowse'),
+    emptyMessage: hasAppliedFilters ? t('search.noResults') : state.activeAccountId ? t('explorer.emptyFolder') : t('explorer.connectToBrowse'),
     searchChanged: (event: ChangeEvent<HTMLInputElement>) => state.setSearchQuery(event.target.value),
     chooseFile: () => fileInput.current?.click(),
     uploadChanged: (event: ChangeEvent<HTMLInputElement>) => {
@@ -115,7 +116,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
         t,
       ),
     ),
-    breadcrumbs: (combined ? [{ id: undefined, name: t('allFiles') }] : state.breadcrumbs).map((crumb, index) => ({
+    breadcrumbs: (combined ? [{ id: undefined, name: t('explorer.allFiles') }] : state.breadcrumbs).map((crumb, index) => ({
       ...crumb,
       key: (crumb.id ?? 'root') + '-' + index,
       first: index === 0,
@@ -128,7 +129,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
       ...group,
       providerLabel: providerLabel(group.provider),
       select: () => openDrive(group.accountId),
-      summary: group.status === 'error' ? group.error || t('error') : t('resultCount', { count: group.items.length }),
+      summary: group.status === 'error' ? group.error || t('common.error') : t('search.resultCount', { count: group.items.length }),
     })),
     pendingMoves: state.pendingMoves.map((move) => {
       const source = accounts.find((account) => account.id === move.sourceAccountId)
@@ -137,7 +138,7 @@ export function useExplorerContent(accounts: Account[], t: Translate) {
       return {
         ...move,
         name,
-        source: source?.displayName ?? t('pendingMoveSourceUnavailable'),
+        source: source?.displayName ?? t('transfer.pendingMoveSourceUnavailable'),
         error: retry.variables === move.retryId ? retry.error?.message : undefined,
         disabled: !source || retry.isPending,
         pending: retry.isPending && retry.variables === move.retryId,

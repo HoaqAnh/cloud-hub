@@ -1,5 +1,5 @@
 import type { FileItem } from '@cloudhub/contracts'
-import type { Translate, TranslationKey } from '@cloudhub/i18n'
+import type { ParseKeys, TFunction } from 'i18next'
 import { ArrowRightLeft, Copy, Download, Eye, FolderOpen, Pencil, Trash2, type LucideIcon, File, FileImage, FileText, Folder, Link2 } from 'lucide-react'
 import { formatSize } from '@/shared/utils/format'
 import type { useExplorer } from '../hooks/use-explorer'
@@ -13,13 +13,13 @@ function fileIcon(file: FileItem) {
 }
 
 interface FileAction {
-  label: TranslationKey
+  label: ParseKeys
   icon: LucideIcon
   run: () => void
   disabled?: boolean
 }
 
-export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>, t: Translate) {
+export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>, t: TFunction) {
   const accountId = file.accountId ?? state.activeAccountId
   const capabilities = state.accounts.find((account) => account.id === accountId)?.capabilities
   const isFolder = file.type === 'FOLDER'
@@ -29,16 +29,16 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
   const actions: FileAction[] = []
   if (isFile) {
     actions.push(
-      { label: 'download', icon: Download, run: () => state.downloadFile(file) },
-      { label: 'copy', icon: Copy, run: () => state.openTransfer(file, 'COPY'), disabled: capabilities?.download === false },
-      { label: 'move', icon: ArrowRightLeft, run: () => state.openTransfer(file, 'MOVE'), disabled: capabilities?.download === false || capabilities?.trash === false },
+      { label: 'explorer.download', icon: Download, run: () => state.downloadFile(file) },
+      { label: 'explorer.copy', icon: Copy, run: () => state.openTransfer(file, 'COPY'), disabled: capabilities?.download === false },
+      { label: 'explorer.move', icon: ArrowRightLeft, run: () => state.openTransfer(file, 'MOVE'), disabled: capabilities?.download === false || capabilities?.trash === false },
     )
   }
   actions.push(
-    { label: 'rename', icon: Pencil, run: () => state.confirmRename(file), disabled: capabilities?.rename === false },
-    { label: 'trash', icon: Trash2, run: () => state.confirmTrash(file), disabled: capabilities?.trash === false },
+    { label: 'explorer.rename', icon: Pencil, run: () => state.confirmRename(file), disabled: capabilities?.rename === false },
+    { label: 'explorer.trash', icon: Trash2, run: () => state.confirmTrash(file), disabled: capabilities?.trash === false },
   )
-  const openAction: FileAction = { label: isFile ? 'preview' : 'open', icon: isFile ? Eye : FolderOpen, run: open }
+  const openAction: FileAction = { label: isFile ? 'explorer.preview' : 'explorer.open', icon: isFile ? Eye : FolderOpen, run: open }
   return {
     key: accountId + ':' + file.id,
     id: file.id,
@@ -47,13 +47,13 @@ export function fileEntry(file: FileItem, state: ReturnType<typeof useExplorer>,
     hasThumbnail: file.hasThumbnail ?? Boolean(file.thumbnailUrl),
     Icon: fileIcon(file),
     isFolder,
-    displayName: file.nativeDoc ? file.name + ' · ' + t('googleDoc') : file.name,
-    detail: isFolder ? t('folders') : size,
+    displayName: file.nativeDoc ? file.name + ' · ' + t('explorer.googleDoc') : file.name,
+    detail: isFolder ? t('explorer.folders') : size,
     size,
     updated: file.modifiedAt ? new Date(file.modifiedAt).toLocaleDateString() : '—',
     open,
     menuActions: [openAction, ...actions],
-    actionsLabel: t('itemActions', { name: file.name }),
+    actionsLabel: t('explorer.itemActions', { name: file.name }),
   }
 }
 

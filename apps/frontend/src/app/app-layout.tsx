@@ -1,24 +1,22 @@
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronDown, Cloud, Languages, LogOut } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Alert, AlertDescription, Avatar, AvatarFallback, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Separator } from '@cloudhub/ui'
 import type { AuthUser } from '@cloudhub/contracts'
-import type { Locale, Translate } from '@cloudhub/i18n'
 import type { ReactNode } from 'react'
 import { useAppLayout } from './use-app-layout'
 
 interface AppLayoutProps {
   user: AuthUser
-  locale: Locale
-  t: Translate
-  onChangeLocale: (locale: Locale) => void
   onLogout: () => void
   isLoggingOut: boolean
   logoutError: Error | null
   children: ReactNode
 }
 
-export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLoggingOut, logoutError, children }: AppLayoutProps) {
-  const { username, initials, themeOptions, languageOptions } = useAppLayout(user, locale, onChangeLocale)
+export function AppLayout({ user, onLogout, isLoggingOut, logoutError, children }: AppLayoutProps) {
+  const { t } = useTranslation()
+  const { username, initials, themeOptions, languageOptions } = useAppLayout(user)
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -26,7 +24,7 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
         href="#main-content"
         className="sr-only fixed left-4 top-4 z-50 rounded-md bg-card px-4 py-2 text-sm font-medium text-foreground focus-visible:not-sr-only focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {t('skipToContent')}
+        {t('layout.skipToContent')}
       </a>
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-[calc(80rem+5rem)] flex-wrap items-center justify-between gap-x-6 px-4 sm:px-6 lg:px-10">
@@ -38,7 +36,7 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" aria-label={`${t('accountMenu')} · ${username}`} className="h-10 gap-2 rounded-full pl-1 pr-2.5 data-[state=open]:bg-muted">
+              <Button variant="ghost" aria-label={`${t('layout.accountMenu')} · ${username}`} className="h-10 gap-2 rounded-full pl-1 pr-2.5 data-[state=open]:bg-muted">
                 <Avatar className="size-8">
                   <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials}</AvatarFallback>
                 </Avatar>
@@ -49,11 +47,11 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
             <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-xl p-2">
               <div className="px-2 py-2">
                 <p className="break-all text-sm font-semibold">{username}</p>
-                <p className="text-xs text-muted-foreground">{t('personalWorkspace')}</p>
+                <p className="text-xs text-muted-foreground">{t('layout.personalWorkspace')}</p>
               </div>
               <Separator className="my-1" />
-              <div role="group" aria-label={t('appearance')}>
-                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('appearance')}</p>
+              <div role="group" aria-label={t('layout.appearance')}>
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('layout.appearance')}</p>
                 {themeOptions.map(({ value, label, icon: Icon, selected, select }) => (
                   <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
                     <Icon /> {t(label)}
@@ -62,8 +60,8 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
                 ))}
               </div>
               <Separator className="my-1" />
-              <div role="group" aria-label={t('language')}>
-                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('language')}</p>
+              <div role="group" aria-label={t('layout.language')}>
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('layout.language')}</p>
                 {languageOptions.map(({ value, selected, select }) => (
                   <DropdownMenuItem key={value} role="menuitemradio" aria-checked={selected} onSelect={select}>
                     <Languages />
@@ -74,7 +72,7 @@ export function AppLayout({ user, locale, t, onChangeLocale, onLogout, isLogging
               </div>
               <Separator className="my-1" />
               <DropdownMenuItem variant="destructive" disabled={isLoggingOut} onSelect={onLogout}>
-                <LogOut /> {t('signOut')}
+                <LogOut /> {t('auth.signOut')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

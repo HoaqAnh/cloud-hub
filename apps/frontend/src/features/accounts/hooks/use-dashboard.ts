@@ -1,14 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { accountsApi } from '../api/accounts-api'
 import { useDashboardAccounts } from './use-accounts'
 import type { Account } from '@cloudhub/contracts'
-import { useLocale } from '@/shared/hooks/use-locale'
 
 import { useSelectAccount } from './use-account-selection'
 
 export function useDashboard() {
-  const { t } = useLocale()
+  const { t } = useTranslation()
   const selectAccount = useSelectAccount()
   const navigate = useNavigate()
   const state = useDashboardAccounts()
@@ -20,7 +20,7 @@ export function useDashboard() {
   })
 
   function disconnect(account: Account) {
-    if (window.confirm(`${t('disconnectConfirm')} ${account.displayName} ${t('removeLocalTokens')}`)) {
+    if (window.confirm(`${t('accounts.disconnectConfirm')} ${account.displayName} ${t('accounts.removeLocalTokens')}`)) {
       state.disconnect(account.id)
     }
   }
@@ -32,12 +32,11 @@ export function useDashboard() {
 
   return {
     ...state,
-    t,
     connecting: connect.isPending,
     onRefresh: () => void state.refetch(),
     onConnect: connect.mutate,
     onBrowse: browse,
     onDisconnect: disconnect,
-    error: state.error ?? state.disconnectError ?? connect.error ?? (cancelled ? new Error(t('storageConnectCancelled')) : null),
+    error: state.error ?? state.disconnectError ?? connect.error ?? (cancelled ? new Error(t('accounts.storageConnectCancelled')) : null),
   }
 }
